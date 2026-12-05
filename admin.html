@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.14</div>
+    <div class="build-tag">Build 7.15</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.14</div>
+    <div class="brand-sub">Espace Admin · Build 7.15</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.14</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.15</div>
     </div>
   </div>
 
@@ -318,6 +318,10 @@
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="article-online" style="width:auto">
           <label style="margin:0">🌐 Visible en ligne (futur site boutique)</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="article-fav" style="width:auto">
+          <label style="margin:0">⭐ Favori en caisse (onglet « Favoris »)</label>
         </div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" style="width:auto">
@@ -1201,6 +1205,7 @@ window.resetArticleForm = function(){
   document.getElementById('variants-editor').innerHTML = '';
   document.getElementById('article-reversement').value = '';
   document.getElementById('article-online').checked = false;
+  document.getElementById('article-fav').checked = false;
   document.getElementById('article-track-stock').checked = false;
   document.getElementById('article-stock').value = '';
   document.getElementById('article-stock-row').style.display = 'none';
@@ -1267,6 +1272,7 @@ window.saveArticle = async function(){
     trackStock,
     stock: (trackStock && variants.length===0) ? (isNaN(stockVal) ? (existing.stock||0) : stockVal) : null,
   };
+  if(document.getElementById('article-fav').checked) item.fav = true; // champ absent si pas favori (Firestore refuse undefined)
 
   const idx = articlesCache.items.findIndex(it=>it.id===id);
   if(idx>=0) articlesCache.items[idx] = item; else articlesCache.items.push(item);
@@ -1300,6 +1306,7 @@ window.editArticle = function(id){
   });
   document.getElementById('article-reversement').value = it.reversement!=null ? it.reversement : '';
   document.getElementById('article-online').checked = !!it.online;
+  document.getElementById('article-fav').checked = !!it.fav;
   document.getElementById('article-track-stock').checked = !!it.trackStock;
   document.getElementById('article-stock').value = (it.trackStock && it.stock!=null) ? it.stock : '';
   document.getElementById('article-stock-row').style.display = it.trackStock ? '' : 'none';
@@ -1480,6 +1487,7 @@ function renderArticlesList(){
       <div class="info">
         ${it.category ? `<span class="badge" style="background:var(--violet-wash);color:var(--violet)">${it.category}</span>` : ''}
         ${it.online ? `<span class="badge" style="background:#e6f4ea;color:#2e9e6b">🌐 En ligne</span>` : `<span class="badge" style="background:#eee;color:#888">Masqué</span>`}
+        ${it.fav ? `<span class="badge" style="background:#fff4d6;color:#8a6a1f">⭐ Favori</span>` : ''}
         <div class="nom">${it.name}</div>
         <div class="meta">${prixTxt}${it.fournisseur ? ' · 🏭 '+it.fournisseur : ''}${it.ean ? ' · '+it.ean : ''}${(!hasVariants && it.reversement>0) ? ' · 🐾 '+it.reversement.toFixed(2).replace('.',',')+' € reversés' : ''}${stockTxt}</div>
         ${variantsTxt}
