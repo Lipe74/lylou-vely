@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.15</div>
+    <div class="build-tag">Build 7.16</div>
   </div>
 </div>
 
@@ -161,13 +161,12 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.15</div>
+    <div class="brand-sub">Espace Admin · Build 7.16</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
     <button class="nav-item" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories</button>
     <button class="nav-item" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
-    <button class="nav-item" data-panel="fidelite" onclick="window.showPanel('fidelite')"><span class="ic">💎</span> Fidélité</button>
     <div class="nav-section">💼 Administration</div>
     <button class="nav-item" data-panel="caisse" onclick="window.showPanel('caisse')"><span class="ic">🛒</span> Caisse</button>
     <button class="nav-item" data-panel="etsy" onclick="window.showPanel('etsy')"><span class="ic">📄</span> Etsy → PDF</button>
@@ -179,7 +178,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.15</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.16</div>
     </div>
   </div>
 
@@ -456,13 +455,6 @@
         <h3>Avis enregistrés</h3>
         <div id="avis-list"><div class="empty-msg">Chargement...</div></div>
       </div>
-    </div>
-
-    <!-- PANEL FIDÉLITÉ -->
-    <div class="panel" id="panel-fidelite">
-      <div class="panel-title">Fidélité</div>
-      <div class="panel-sub">Gestion des cartes et points clients</div>
-      <div class="iframe-wrap"><iframe id="iframe-fidelite" src="" loading="lazy"></iframe></div>
     </div>
 
     <!-- PANEL CAISSE -->
@@ -928,14 +920,12 @@ onAuthStateChanged(auth, user=>{
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.add('visible');
     document.getElementById('iframe-caisse').src = 'caisse.html';
-    document.getElementById('iframe-fidelite').src = 'admin-fidelite.html';
     startFournisseurs();
     startFacturation();
   } else {
     document.getElementById('gate').classList.remove('hidden');
     document.getElementById('app').classList.remove('visible');
     document.getElementById('iframe-caisse').src = '';
-    document.getElementById('iframe-fidelite').src = '';
     stopFournisseurs();
     stopFacturation();
   }
