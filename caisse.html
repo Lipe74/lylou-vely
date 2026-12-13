@@ -382,7 +382,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.18</div>
+    <div class="sub">Caisse · Build 7.19</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -394,7 +394,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.18</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.19</small></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -848,7 +848,7 @@ nav{display:none}
       <div class="confirm-icon">💳</div>
       <p class="confirm-steps" id="sumup-steps">Lance le paiement sur ton terminal SumUp.<br>Clique ci-dessous une fois le paiement accepté.</p>
       <button class="btn btn-primary" onclick="launchSumUpApp()" style="margin-bottom:10px">📲 Ouvrir SumUp</button>
-      <button class="btn btn-primary" onclick="confirmExternal('carte','sumup')">Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','sumup')">Paiement accepté ✓</button>
       <div class="confirm-refused">
         <button class="btn btn-outline" onclick="backToChoice()">Retour</button>
         <button class="btn btn-danger" onclick="backToChoice()">Refusé / Annulé</button>
@@ -863,13 +863,12 @@ nav{display:none}
       <div class="qr-amount-lbl">Montant à taper dans l'app ING SoftPOS</div>
       <div class="pay-amt" id="ing-amount">0,00 €</div>
       <div class="confirm-icon">💳</div>
-      <p class="confirm-steps">L'app ING s'ouvre : tape le montant ci-dessus, fais taper la carte du client.<br>Une fois accepté, reviens ici et choisis le type de carte.</p>
-      <button class="btn btn-outline" onclick="launchIngSoftPOS(true)" style="width:auto;padding:6px 14px;font-size:12px;margin:0 6px 14px 0">📲 Ouvrir l'app ING</button>
+      <p class="confirm-steps"><b>1.</b> Ouvre l'app ING SoftPOS sur ton téléphone.<br><b>2.</b> Tape le montant ci-dessus et fais taper la carte du client.<br><b>3.</b> Une fois accepté, reviens ici et choisis le type de carte.</p>
       <button class="btn btn-outline" onclick="copyIngAmount()" style="width:auto;padding:6px 14px;font-size:12px;margin-bottom:14px">📋 Copier le montant</button>
-      <button class="btn btn-primary" onclick="confirmExternal('carte','ing','bancontact')" style="margin-bottom:8px">💳 Bancontact — Paiement accepté ✓</button>
-      <button class="btn btn-primary" onclick="confirmExternal('carte','ing','debit')" style="margin-bottom:8px">💳 Visa/Mastercard débit — Paiement accepté ✓</button>
-      <button class="btn btn-primary" onclick="confirmExternal('carte','ing','credit')" style="margin-bottom:8px">💳 Carte crédit / pro (1,05%) — Paiement accepté ✓</button>
-      <button class="btn btn-primary" onclick="confirmExternal('carte','ing','debit_nonue')">💳 Débit hors UE (0,95%) — Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','bancontact')" style="margin-bottom:8px">💳 Bancontact — Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','debit')" style="margin-bottom:8px">💳 Visa/Mastercard débit — Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','credit')" style="margin-bottom:8px">💳 Carte crédit / pro (1,05%) — Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','debit_nonue')">💳 Débit hors UE (0,95%) — Paiement accepté ✓</button>
       <div class="confirm-refused">
         <button class="btn btn-outline" onclick="backToChoice()">Retour</button>
         <button class="btn btn-danger" onclick="backToChoice()">Refusé / Annulé</button>
@@ -2204,6 +2203,7 @@ window.openPay = function(){
 window.closePay = function(){ document.getElementById('pay-overlay').classList.add('hidden'); payParts=[]; };
 
 function showPayChoice(){
+  clearConfirmDelay();
   ['pay-cash','pay-qr','pay-sumup','pay-ing'].forEach(id=>document.getElementById(id).classList.add('hidden'));
   document.getElementById('pay-cash-btn').style.display = pastSale ? 'none' : '';
   document.getElementById('pay-more').classList.add('hidden');
@@ -2340,11 +2340,12 @@ window.startExternal = function(method){
   } else if(method==='carte-ing'){
     document.getElementById('pay-ing').classList.remove('hidden');
     document.getElementById('ing-amount').textContent = euro(payRemaining());
-    ingTry = 0;
-    launchIngSoftPOS(false); // immédiat : le téléphone accepte mieux l'ouverture juste après l'appui
+    savePendingCart(); // la page peut être rechargée quand tu bascules vers l'app ING
+    armConfirmDelay('pay-ing');
   } else {
     document.getElementById('pay-sumup').classList.remove('hidden');
     document.getElementById('sumup-amount').textContent = euro(payRemaining());
+    armConfirmDelay('pay-sumup');
     setTimeout(()=>launchSumUpApp(), 250);
   }
 };
@@ -2381,27 +2382,32 @@ function savePendingCart(){
   }catch(e){}
 }
 
-/* Ouvre l'app ING SoftPOS (Android). Pas de lien documenté pour pré-remplir le montant :
-   il reste affiché en grand à l'écran. Plus de renvoi automatique vers le Play Store (Build 7.18). */
-const ING_SOFTPOS_PKG = 'be.ing.SoftPOS';
-let ingTry = 0; // essai en cours : chaque appui manuel passe à une autre méthode de lancement
-window.launchIngSoftPOS = function(manual){
-  if(!/Android/i.test(navigator.userAgent)){
-    if(manual) toast("Ouvre l'app ING SoftPOS sur ton téléphone Android");
-    return;
-  }
-  savePendingCart();
-  const launcher = 'action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+ING_SOFTPOS_PKG;
-  const variants = [
-    'intent:#Intent;'+launcher+';end', // pas de renvoi automatique vers le Play Store
-    'android-app://'+ING_SOFTPOS_PKG,
-    'intent:#Intent;action=android.intent.action.MAIN;package='+ING_SOFTPOS_PKG+';end'
-  ];
-  const n = manual ? ingTry % variants.length : 0;
-  ingTry = manual ? ingTry + 1 : 1;
-  if(manual) toast('Ouverture ING — essai '+(n+1)+'/'+variants.length);
-  window.location.href = variants[n];
-};
+/* Pas d'ouverture automatique de l'app ING SoftPOS : elle n'a pas de lien d'ouverture pour le web
+   (Chrome renvoie vers le Play Store). Le montant reste affiché en grand, avec le bouton « Copier ». */
+
+/* Délai avant de pouvoir valider un paiement carte (évite de valider avant d'avoir encaissé) */
+const CONFIRM_DELAY_SEC = 8;
+let confirmDelayTimer = null;
+function clearConfirmDelay(){
+  if(confirmDelayTimer){ clearInterval(confirmDelayTimer); confirmDelayTimer = null; }
+  document.querySelectorAll('.confirm-delay').forEach(b=>{
+    if(b.dataset.label){ b.textContent = b.dataset.label; }
+    b.disabled = false;
+  });
+}
+function armConfirmDelay(boxId){
+  clearConfirmDelay();
+  const btns = document.querySelectorAll('#'+boxId+' .confirm-delay');
+  btns.forEach(b=>{ if(!b.dataset.label) b.dataset.label = b.textContent; b.disabled = true; });
+  let left = CONFIRM_DELAY_SEC;
+  const tick = ()=>{
+    if(left<=0){ clearConfirmDelay(); return; }
+    btns.forEach(b=>{ b.textContent = '⏳ Patiente '+left+' s…'; });
+    left--;
+  };
+  tick();
+  confirmDelayTimer = setInterval(tick, 1000);
+}
 
 /* Lance l'app SumUp via le lien d'affiliation, avec le montant pré-rempli */
 window.launchSumUpApp = function(){
