@@ -159,6 +159,11 @@ main{max-width:820px;margin:0 auto;padding:16px}
 .cart-total .lbl{font-size:15px;color:var(--muted)}.cart-total .amt{font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--violet);font-weight:600}
 .discount-row{display:flex;align-items:center;gap:10px;padding:10px;background:var(--green-wash);border-radius:10px;margin-top:8px}
 .discount-row .d-icon{font-size:18px}.discount-row .d-info{flex:1;font-size:13px;color:var(--green)}.discount-row .d-info b{font-weight:600;display:block}
+.cart-line .info .pu .ld-btn{margin-left:8px;color:var(--green);font-size:12px;font-weight:500;background:var(--green-wash);border-radius:8px;padding:2px 8px}
+.ld-badge{display:inline-block;margin-top:4px;font-size:12px;color:var(--green);background:var(--green-wash);border-radius:8px;padding:2px 8px}
+.cart-line .lt s{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.ld-preview{background:var(--green-wash);color:var(--green);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;text-align:center}
+.t-disc{font-size:12px;color:#2e9e6b;padding-left:10px}
 .discount-row .d-amt{font-weight:600;color:var(--green);font-size:15px}.discount-row .d-rm{color:var(--muted);font-size:16px;padding:4px}
 
 /* Buttons */
@@ -382,7 +387,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.20</div>
+    <div class="sub">Caisse · Build 7.21</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -394,7 +399,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.20</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.21</small></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -806,6 +811,7 @@ nav{display:none}
           </button>
         </div>
       </div>
+      <button class="pay-more-toggle" id="pay-disc-btn" style="color:var(--green);margin-top:10px" onclick="openDiscountFromPay()">🏷 Remise / Promo</button>
       <button class="btn btn-outline" style="margin-top:14px" onclick="closePay()">Annuler</button>
     </div>
 
@@ -886,6 +892,7 @@ nav{display:none}
       <div class="row-btns">
         <button class="btn btn-outline" onclick="closeTicket()">Fermer</button>
         <button class="btn btn-primary" onclick="downloadPDF()">PDF</button>
+        <button class="btn btn-outline hidden" id="ticket-send-btn" onclick="openSend()">✉ Envoyer</button>
         <button class="btn btn-ghost" onclick="imprimerTicket()">🖨 58mm</button>
       </div>
     </div>
@@ -1155,6 +1162,39 @@ nav{display:none}
   </div>
 </div>
 
+<!-- ===== MODALE REMISE SUR UN ARTICLE ===== -->
+<div class="overlay hidden" id="linedisc-overlay">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Remise sur l'article</h2>
+    <p id="ld-item" style="text-align:center;color:var(--muted);font-size:14px;margin-bottom:14px"></p>
+    <div class="row-btns" style="margin-bottom:12px">
+      <button class="btn btn-primary" id="ld-t-percent" onclick="setLineDiscType('percent')">En %</button>
+      <button class="btn btn-outline" id="ld-t-euro" onclick="setLineDiscType('euro')">En €</button>
+    </div>
+    <div class="field"><label id="ld-val-lbl">Pourcentage de remise (%)</label><input type="number" inputmode="decimal" id="ld-val" step="0.01" oninput="updateLineDiscPreview()"></div>
+    <div class="field"><label>Motif (optionnel)</label><input type="text" id="ld-motif" placeholder="Ex. : fidélité, article abîmé"></div>
+    <div class="ld-preview" id="ld-preview">—</div>
+    <button class="btn btn-primary" onclick="applyLineDisc()">Appliquer</button>
+    <button class="btn btn-danger" id="ld-remove" style="margin-top:8px;display:none" onclick="removeLineDisc()">Retirer la remise</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeLineDisc()">Annuler</button>
+  </div>
+</div>
+
+<!-- ===== MODALE ENVOI DU TICKET ===== -->
+<div class="overlay center hidden" id="send-overlay">
+  <div class="sheet">
+    <h2>Envoyer le ticket</h2>
+    <div class="field"><label>E-mail du client (optionnel)</label><input type="email" id="send-email" inputmode="email" autocomplete="off" placeholder="client@email.be"></div>
+    <div class="field"><label>Téléphone du client (optionnel)</label><input type="tel" id="send-phone" inputmode="tel" autocomplete="off" placeholder="0470 12 34 56"></div>
+    <button class="btn btn-primary" onclick="sendTicket('mail')">✉ E-mail</button>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="sendTicket('sms')">💬 SMS</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="sendTicket('pdf')">📤 Envoyer le PDF…</button>
+    <p style="font-size:11px;color:var(--muted);margin:12px 0 0;text-align:center">L'e-mail et le SMS contiennent le détail du ticket en texte. Pour joindre le PDF, utilise « Envoyer le PDF ». Rien n'est enregistré par la caisse.</p>
+    <button class="btn btn-outline" style="margin-top:12px" onclick="closeSend()">Fermer</button>
+  </div>
+</div>
+
 <!-- ===== MODALE VERSEMENT BANQUE ===== -->
 <div class="overlay hidden" id="virement-overlay">
   <div class="sheet">
@@ -1387,6 +1427,7 @@ let countQty = {};
 let mvType = 'in';
 let payParts = [];
 let currentTicketRef = '';
+let currentTicketSale = null; // vente affichée dans le ticket (null pour une clôture Z) — sert à l'envoi mail/SMS
 let pastSale = null; // {date, marche} tant que le mode est actif
 let currentZInfo = null; // {day, marche, mode} tant qu'un ticket de clôture Z est affiché (sinon null)
 let currentPdfFilename = ''; // nom de fichier complet (sans préfixe "recu-"), prioritaire s'il est défini — utilisé pour les clôtures Z
@@ -2038,7 +2079,7 @@ window.closeArticleInfo = function(){ document.getElementById('article-info-over
 
 /* ============ PANIER ============ */
 function addToCart(name,price,baseName,variant){
-  const line = cart.find(l=>l.name===name && l.price===price);
+  const line = cart.find(l=>l.name===name && l.price===price && !l.disc);
   if(line) line.qty++; else cart.push({name,price,qty:1,baseName:baseName||name,variant:variant||null});
   renderCart();
 }
@@ -2082,7 +2123,20 @@ window.changeQty = function(i,d){
 };
 window.removeLine = function(i){ cart.splice(i,1); renderCart(); };
 window.clearCart = function(){ if(cart.length && !confirm("Vider le panier ?")) return; cart=[]; cartDiscount=null; renderCart(); };
-function cartSubtotal(){ return cart.reduce((s,l)=>s+l.price*l.qty,0); }
+/* Remise par article : l.disc = {type:'euro'|'percent', value, motif} — montant calculé sur la ligne entière */
+function lineGross(l){ return l.price*l.qty; }
+function lineDiscAmount(l){
+  if(!l.disc) return 0;
+  const g = lineGross(l);
+  if(l.disc.type==='euro') return Math.round(Math.min(l.disc.value, g)*100)/100;
+  return Math.round(g * l.disc.value / 100 * 100) / 100;
+}
+function lineNet(l){ return Math.round((lineGross(l) - lineDiscAmount(l))*100)/100; }
+function lineDiscLabel(d){
+  const base = d.type==='euro' ? `Remise −${euro(d.value)}` : `Remise −${d.value} %`;
+  return d.motif ? `${base} (${d.motif})` : base;
+}
+function cartSubtotal(){ return cart.reduce((s,l)=>s+lineNet(l),0); }
 function calcDiscountAmount(){
   if(!cartDiscount) return 0;
   const sub = cartSubtotal();
@@ -2115,12 +2169,13 @@ function renderCart(){
   document.getElementById('btn-encaisser').disabled = false;
   cart.forEach((l,i)=>{
     const div=document.createElement('div'); div.className='cart-line';
+    const da = lineDiscAmount(l);
     div.innerHTML = `
-      <div class="info"><div class="nm">${esc(l.name)}</div><div class="pu">${euro(l.price)} TVAC</div></div>
+      <div class="info"><div class="nm">${esc(l.name)}</div><div class="pu">${euro(l.price)} TVAC<button class="ld-btn" onclick="openLineDisc(${i})">🏷 ${l.disc?'Modifier':'Remise'}</button></div>${da>0?`<div class="ld-badge">${esc(lineDiscLabel(l.disc))} · −${euro(da)}</div>`:''}</div>
       <div class="qty">
         <button onclick="changeQty(${i},-1)">−</button><span>${l.qty}</span><button onclick="changeQty(${i},1)">＋</button>
       </div>
-      <div class="lt">${euro(l.price*l.qty)}</div>
+      <div class="lt">${da>0?`<s>${euro(lineGross(l))}</s>`:''}${euro(lineNet(l))}</div>
       <button class="del" onclick="removeLine(${i})">🗑</button>`;
     box.appendChild(div);
   });
@@ -2143,14 +2198,66 @@ function renderCart(){
   } else { dl.style.display = 'none'; }
 }
 
+/* ============ REMISE PAR ARTICLE ============ */
+let ldIndex = -1, ldType = 'percent';
+window.openLineDisc = function(i){
+  const l = cart[i]; if(!l) return;
+  ldIndex = i;
+  document.getElementById('ld-item').textContent = `${l.name} · ${l.qty} × ${euro(l.price)}`;
+  setLineDiscType(l.disc ? l.disc.type : 'percent');
+  document.getElementById('ld-val').value = l.disc ? String(l.disc.value) : '';
+  document.getElementById('ld-motif').value = l.disc ? (l.disc.motif||'') : '';
+  document.getElementById('ld-remove').style.display = l.disc ? 'block' : 'none';
+  updateLineDiscPreview();
+  document.getElementById('linedisc-overlay').classList.remove('hidden');
+};
+window.closeLineDisc = function(){ document.getElementById('linedisc-overlay').classList.add('hidden'); ldIndex = -1; };
+window.setLineDiscType = function(t){
+  ldType = t;
+  document.getElementById('ld-t-percent').className = 'btn ' + (t==='percent' ? 'btn-primary' : 'btn-outline');
+  document.getElementById('ld-t-euro').className = 'btn ' + (t==='euro' ? 'btn-primary' : 'btn-outline');
+  document.getElementById('ld-val-lbl').textContent = t==='percent' ? 'Pourcentage de remise (%)' : 'Montant de la remise (€)';
+  updateLineDiscPreview();
+};
+window.updateLineDiscPreview = function(){
+  const l = cart[ldIndex]; const box = document.getElementById('ld-preview');
+  if(!l){ box.textContent = '—'; return; }
+  const v = parseNum(document.getElementById('ld-val').value);
+  if(!(v>0)){ box.textContent = 'Indique la remise'; return; }
+  const tmp = {price:l.price, qty:l.qty, disc:{type:ldType, value:v}};
+  box.textContent = `Remise de ${euro(lineDiscAmount(tmp))} · nouveau prix de la ligne : ${euro(lineNet(tmp))}`;
+};
+window.applyLineDisc = function(){
+  const l = cart[ldIndex]; if(!l) return;
+  const v = parseNum(document.getElementById('ld-val').value);
+  if(ldType==='percent' && (!(v>0) || v>100)){ toast("Pourcentage invalide"); return; }
+  if(ldType==='euro' && (!(v>0) || v>lineGross(l))){ toast(v>0 ? "Remise supérieure au prix de la ligne" : "Montant invalide"); return; }
+  l.disc = {type:ldType, value:v, motif:document.getElementById('ld-motif').value.trim()};
+  closeLineDisc(); renderCart(); toast("Remise appliquée");
+};
+window.removeLineDisc = function(){
+  const l = cart[ldIndex]; if(l) delete l.disc;
+  closeLineDisc(); renderCart(); toast("Remise supprimée");
+};
+
 /* ============ PAIEMENT ============ */
 let discountType = '';
-window.openDiscount = function(){
+let discFromPay = false; // ouverte depuis l'encaissement : motif obligatoire
+window.openDiscount = function(fromPay){
+  discFromPay = (fromPay === true);
   showDiscountChoice();
   document.getElementById('disc-remove-btn').style.display = cartDiscount ? 'block' : 'none';
   document.getElementById('discount-overlay').classList.remove('hidden');
 };
-window.closeDiscount = function(){ document.getElementById('discount-overlay').classList.add('hidden'); };
+window.closeDiscount = function(){
+  document.getElementById('discount-overlay').classList.add('hidden');
+  discFromPay = false;
+  if(!document.getElementById('pay-overlay').classList.contains('hidden')) showPayChoice(); // met à jour le montant à payer
+};
+window.openDiscountFromPay = function(){
+  if(payParts.length>0){ toast("Remise impossible : un paiement est déjà enregistré"); return; }
+  openDiscount(true);
+};
 function showDiscountChoice(){
   document.getElementById('discount-form').classList.add('hidden');
   document.getElementById('discount-choice-btns').style.display = 'block';
@@ -2159,6 +2266,8 @@ function showDiscountChoice(){
 window.showDiscountChoice = showDiscountChoice;
 window.showDiscountForm = function(type){
   discountType = type;
+  const moLbl = discFromPay ? 'Motif (obligatoire)' : 'Motif (optionnel)';
+  ['disc-euro-motif','disc-pct-motif'].forEach(id=>{ document.getElementById(id).previousElementSibling.textContent = moLbl; });
   document.querySelectorAll('#discount-overlay .pay-methods')[0].style.display = 'none';
   document.getElementById('discount-choice-btns').style.display = 'none';
   const form = document.getElementById('discount-form');
@@ -2171,11 +2280,15 @@ window.applyDiscount = function(){
   if(discountType==='euro'){
     const v = parseNum(document.getElementById('disc-euro-val').value);
     if(v<=0){ toast("Montant invalide"); return; }
-    cartDiscount = {type:'euro', value:v, motif:document.getElementById('disc-euro-motif').value.trim(), amount:0};
+    const mo = document.getElementById('disc-euro-motif').value.trim();
+    if(discFromPay && !mo){ toast("Indique le motif de la remise"); return; }
+    cartDiscount = {type:'euro', value:v, motif:mo, amount:0};
   } else if(discountType==='percent'){
     const v = parseNum(document.getElementById('disc-pct-val').value);
     if(v<=0||v>100){ toast("Pourcentage invalide"); return; }
-    cartDiscount = {type:'percent', value:v, motif:document.getElementById('disc-pct-motif').value.trim(), amount:0};
+    const mo = document.getElementById('disc-pct-motif').value.trim();
+    if(discFromPay && !mo){ toast("Indique le motif de la remise"); return; }
+    cartDiscount = {type:'percent', value:v, motif:mo, amount:0};
   } else if(discountType==='xplus1'){
     if(cart.length<2){ toast("Il faut au moins 2 articles pour le X+1"); return; }
     cartDiscount = {type:'xplus1', value:0, motif:document.getElementById('disc-xp1-motif').value.trim()||'X+1 gratuit', amount:0};
@@ -2211,6 +2324,9 @@ function showPayChoice(){
   document.getElementById('pay-choice').classList.remove('hidden');
   const rem = payRemaining();
   document.getElementById('pay-amt').textContent = euro(rem);
+  const discBtn = document.getElementById('pay-disc-btn');
+  discBtn.style.display = payParts.length===0 ? 'block' : 'none';
+  discBtn.textContent = (cartDiscount && cartDiscount.amount>0) ? '🏷 Remise active — modifier' : '🏷 Remise / Promo';
   // recap partiel
   const recap = document.getElementById('partial-recap');
   if(payParts.length>0){
@@ -2564,6 +2680,7 @@ async function finalizeSale(){
     time: nowTime(), date: pastSale ? pastSale.date : state.day, marche: pastSale ? pastSale.marche : (state.marche || ''),
     items: cart.map(l=>{
       const it = {name:l.name,price:l.price,qty:l.qty,baseName:l.baseName||l.name,variant:l.variant||null};
+      if(l.disc && lineDiscAmount(l)>0) it.disc = {type:l.disc.type, value:l.disc.value, motif:l.disc.motif||'', amount:lineDiscAmount(l)};
       const rev = asblUnitFor(l);
       if(rev>0) it.reversement = rev; // figé au moment de la vente (virement mensuel L'Assiette des 4 pattes)
       return it;
@@ -2622,13 +2739,14 @@ function buildSaleTicketBodyHTML(sale){
 
   let items = sale.items.map(it=>
     `<div class="t-item"><span>${esc(it.name)} <span class="q">×${it.qty}</span></span><span>${euro(it.price*it.qty)}</span></div>`
+    + ((it.disc && it.disc.amount>0) ? `<div class="t-item t-disc"><span>🏷 ${esc(lineDiscLabel(it.disc))}</span><span>−${euro(it.disc.amount)}</span></div>` : '')
   ).join('');
 
   let discountBlock = '';
   if(sale.discount && sale.discount.amount > 0){
-    const discLabel = sale.discount.type==='euro' ? `Remise −${euro(sale.discount.value)}`
+    const discLabel = (sale.discount.type==='euro' ? `Remise −${euro(sale.discount.value)}`
       : sale.discount.type==='percent' ? `Remise −${sale.discount.value} %`
-      : sale.discount.motif || 'Promo X+1';
+      : sale.discount.motif || 'Promo X+1') + ((sale.discount.type!=='xplus1' && sale.discount.motif) ? ` (${sale.discount.motif})` : '');
     const sub = sale.subtotal || sale.total + sale.discount.amount;
     discountBlock = `
       <div class="t-item" style="font-size:12px;color:#777"><span>Sous-total</span><span>${euro(sub)}</span></div>
@@ -2699,6 +2817,8 @@ function showTicket(sale){
   currentPdfFilename = '';
   currentZInfo = null;
 
+  currentTicketSale = sale;
+  document.getElementById('ticket-send-btn').classList.remove('hidden');
   area.innerHTML = buildSaleTicketBodyHTML(sale);
   const totalTVAC = sale.total;
 
@@ -2729,6 +2849,71 @@ window.imprimerTicket = function(){
 };
 
 /* Export PDF du ticket */
+/* ---- Envoi du ticket (mail / SMS / PDF) : rien n'est envoyé automatiquement, rien n'est enregistré ---- */
+function ticketPlainText(sale){
+  const ref = sale.ref || makeRef(sale.num);
+  const pl = p => p.method==='carte' ? `Carte (${PROVIDER_LABEL[normalizeProvider(p)]})` : (p.method==='qr' && QR_BANK_LABEL[p.bank]) ? `QR Code (${QR_BANK_LABEL[p.bank]})` : METHOD_LABEL[p.method];
+  const L = [];
+  if(mode==='test') L.push('[TICKET DE TEST — SANS VALEUR]');
+  L.push(SELLER.legal, SELLER.tagline, '');
+  L.push(`Reçu n° ${ref} — ${sale.date.split('-').reverse().join('/')} ${sale.time}`);
+  if(sale.marche) L.push(labelDisplay(sale.marche));
+  L.push('');
+  sale.items.forEach(it=>{
+    L.push(`• ${it.name} ×${it.qty} — ${euro(it.price*it.qty)}`);
+    if(it.disc && it.disc.amount>0) L.push(`   ${lineDiscLabel(it.disc)} : −${euro(it.disc.amount)}`);
+  });
+  if(sale.discount && sale.discount.amount>0){
+    const d = sale.discount;
+    const lbl = d.type==='euro' ? `Remise −${euro(d.value)}` : d.type==='percent' ? `Remise −${d.value} %` : (d.motif || 'Promo X+1');
+    L.push(`${lbl}${(d.motif && d.type!=='xplus1') ? ' ('+d.motif+')' : ''} : −${euro(d.amount)}`);
+  }
+  L.push('', `Total TVAC : ${euro(sale.total)}`);
+  const pays = (sale.payments && sale.payments.length) ? sale.payments : null;
+  if(pays) L.push('Paiement : ' + pays.map(p=> pays.length>1 ? `${pl(p)} ${euro(p.amount)}` : pl(p)).join(' + '));
+  if(sale.cancelled) L.push('(Vente annulée — remboursée)');
+  L.push('', ...TICKET_FOOTER, `TVA ${SELLER.vat}`);
+  return L.join('\n');
+}
+let sendPdfFile = null;
+async function ticketPdfFile(){
+  const canvas = await html2canvas(document.getElementById('ticket-area'), {scale:3, backgroundColor:'#ffffff'});
+  const { jsPDF } = window.jspdf;
+  const wmm = 80, hmm = canvas.height * wmm / canvas.width;
+  const pdf = new jsPDF({unit:'mm', format:[wmm, hmm]});
+  pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, wmm, hmm);
+  return new File([pdf.output('blob')], `${currentTicketRef||'ticket'}.pdf`, {type:'application/pdf'});
+}
+window.openSend = function(){
+  if(!currentTicketSale){ toast("Aucun ticket à envoyer"); return; }
+  document.getElementById('send-overlay').classList.remove('hidden');
+  sendPdfFile = null;
+  if(window.html2canvas && window.jspdf) ticketPdfFile().then(f=>{ sendPdfFile = f; }).catch(()=>{}); // prêt avant l'appui (le partage exige un appui direct)
+};
+window.closeSend = function(){ document.getElementById('send-overlay').classList.add('hidden'); };
+window.sendTicket = async function(kind){
+  const sale = currentTicketSale; if(!sale){ toast("Aucun ticket à envoyer"); return; }
+  const ref = sale.ref || makeRef(sale.num);
+  if(kind==='mail'){
+    const to = document.getElementById('send-email').value.trim();
+    if(to && !/^\S+@\S+\.\S+$/.test(to)){ toast("E-mail invalide"); return; }
+    window.location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(`${SELLER.brand} — Reçu n° ${ref}`) + '&body=' + encodeURIComponent(ticketPlainText(sale));
+  } else if(kind==='sms'){
+    const ph = document.getElementById('send-phone').value.replace(/[^\d+]/g,'');
+    const sep = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?';
+    window.location.href = 'sms:' + ph + sep + 'body=' + encodeURIComponent(ticketPlainText(sale));
+  } else {
+    if(sendPdfFile && navigator.canShare && navigator.canShare({files:[sendPdfFile]})){
+      try{ await navigator.share({files:[sendPdfFile], title:`${SELLER.brand} — Reçu n° ${ref}`}); }
+      catch(e){ if(e && e.name!=='AbortError') toast("Partage impossible"); }
+    } else if(!sendPdfFile && window.html2canvas){
+      toast("PDF en préparation, réessaie dans un instant");
+    } else {
+      downloadPDF(); toast("Partage indisponible ici : PDF téléchargé");
+    }
+  }
+};
+
 window.downloadPDF = async function(){
   const area = document.getElementById('ticket-area');
   /* Clôture Z / Infos versement : page A4 pleine largeur, 1 seule page */
@@ -5294,6 +5479,7 @@ window.toggleZReprint = function(mode){
 };
 
 window.reprintZ = function(day, marche){
+  currentTicketSale = null; document.getElementById('ticket-send-btn').classList.add('hidden');
   reprintZContext = {day, marche};
   document.getElementById('ticket-z-toggle').classList.remove('hidden');
   renderZTicket(day, marche, 'apres');
@@ -5301,6 +5487,7 @@ window.reprintZ = function(day, marche){
 };
 
 window.printZ = function(){
+  currentTicketSale = null; document.getElementById('ticket-send-btn').classList.add('hidden');
   const d = state.day;
   reprintZContext = null;
   document.getElementById('ticket-z-toggle').classList.add('hidden');
@@ -6250,7 +6437,7 @@ function computeProductStats(salesList){
     (s.items||[]).forEach(it=>{
       if(!byProduct[it.name]) byProduct[it.name] = {qty:0, revenue:0};
       byProduct[it.name].qty += it.qty;
-      byProduct[it.name].revenue += it.price*it.qty;
+      byProduct[it.name].revenue += it.price*it.qty - ((it.disc && it.disc.amount) || 0);
     });
   });
   return Object.keys(byProduct).map(name=>({name, ...byProduct[name]})).sort((a,b)=>b.revenue-a.revenue);
