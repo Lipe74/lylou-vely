@@ -69,6 +69,10 @@ header.test-mode{background:linear-gradient(160deg,#e65c00 0%,#c44b00 100%);box-
 }
 /* Etsy masqué (voir SHOW_ETSY dans le script) — les données restent intactes */
 .no-etsy #nav-etsy,.no-etsy #jr-etsy-wrap,.no-etsy .etsy-btn{display:none !important}
+/* CBC masqué (voir SHOW_CBC dans le script) */
+.no-cbc #pay-cbc-btn,.no-cbc #qr-switch{display:none !important}
+.pay-more-toggle{background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px;margin:0 auto;display:block}
+#pay-more{display:grid;gap:10px}
 
 /* Test banner */
 #test-banner{background:#f6a623;color:#4a2e00;text-align:center;font-size:12px;font-weight:500;letter-spacing:.3px;padding:7px 12px;position:sticky;top:0;z-index:45;display:none}
@@ -378,7 +382,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.17</div>
+    <div class="sub">Caisse · Build 7.18</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -390,7 +394,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.17</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.18</small></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -780,12 +784,7 @@ nav{display:none}
         </button>
         <button class="pay-btn" onclick="startExternal('qr')">
           <div class="ic qr">📱</div>
-          <div class="tx"><b>QR Code</b><span>Virement instantané — le client scanne et paie</span></div>
-          <div class="arr">›</div>
-        </button>
-        <button class="pay-btn" onclick="startExternal('carte-sumup')">
-          <div class="ic carte">💳</div>
-          <div class="tx"><b>Carte (SumUp)</b><span>Terminal ou Tap to Pay</span></div>
+          <div class="tx"><b>QR Code (ING)</b><span>Virement instantané — le client scanne et paie</span></div>
           <div class="arr">›</div>
         </button>
         <button class="pay-btn" onclick="startExternal('carte-ing')">
@@ -793,6 +792,19 @@ nav{display:none}
           <div class="tx"><b>Carte (ING)</b><span>App ING SoftPOS — Tap to Pay</span></div>
           <div class="arr">›</div>
         </button>
+        <button class="pay-more-toggle" id="pay-more-toggle" onclick="togglePayMore()">Autres paiements ▾</button>
+        <div id="pay-more" class="hidden">
+          <button class="pay-btn" id="pay-cbc-btn" onclick="startExternal('qr-cbc')">
+            <div class="ic qr">📱</div>
+            <div class="tx"><b>QR Code (CBC)</b><span>Virement instantané sur le compte CBC</span></div>
+            <div class="arr">›</div>
+          </button>
+          <button class="pay-btn" onclick="startExternal('carte-sumup')">
+            <div class="ic carte">💳</div>
+            <div class="tx"><b>Carte (SumUp)</b><span>Terminal ou Tap to Pay</span></div>
+            <div class="arr">›</div>
+          </button>
+        </div>
       </div>
       <button class="btn btn-outline" style="margin-top:14px" onclick="closePay()">Annuler</button>
     </div>
@@ -1220,6 +1232,8 @@ const STORE_PROD = "lylou_caisse_prod_v2";
 const STORE_TEST = "lylou_caisse_test_v2";
 const SHOW_ETSY = false; // true = réaffiche tout ce qui touche à Etsy
 document.documentElement.classList.toggle('no-etsy', !SHOW_ETSY);
+const SHOW_CBC = true; // false = retire le compte CBC (QR CBC + bouton de bascule) de la caisse
+document.documentElement.classList.toggle('no-cbc', !SHOW_CBC);
 const FORCE_TEST = true; // caisse-test.html : verrouillé en mode Test
 let mode = 'test';
 function storeKey(){ return mode==='test' ? STORE_TEST : STORE_PROD; }
@@ -2193,6 +2207,8 @@ window.closePay = function(){ document.getElementById('pay-overlay').classList.a
 function showPayChoice(){
   ['pay-cash','pay-qr','pay-sumup','pay-ing'].forEach(id=>document.getElementById(id).classList.add('hidden'));
   document.getElementById('pay-cash-btn').style.display = pastSale ? 'none' : '';
+  document.getElementById('pay-more').classList.add('hidden');
+  document.getElementById('pay-more-toggle').textContent = 'Autres paiements ▾';
   document.getElementById('pay-choice').classList.remove('hidden');
   const rem = payRemaining();
   document.getElementById('pay-amt').textContent = euro(rem);
@@ -2206,6 +2222,11 @@ function showPayChoice(){
   } else { recap.innerHTML = ''; }
 }
 window.backToChoice = function(){ showPayChoice(); };
+window.togglePayMore = function(){
+  const box = document.getElementById('pay-more');
+  box.classList.toggle('hidden');
+  document.getElementById('pay-more-toggle').textContent = box.classList.contains('hidden') ? 'Autres paiements ▾' : 'Autres paiements ▴';
+};
 
 /* --- Espèces --- */
 window.startCash = function(){
@@ -2306,21 +2327,22 @@ window.toggleQrBank = function(){
 };
 window.startExternal = function(method){
   document.getElementById('pay-choice').classList.add('hidden');
-  if(method==='qr'){
+  if(method==='qr' || method==='qr-cbc'){
     document.getElementById('pay-qr').classList.remove('hidden');
     const amt = payRemaining();
     document.getElementById('qr-amount').textContent = euro(amt);
     // QR SEPA (EPC/GiroCode) : ING en premier, CBC en secours (affiché au clic)
     qrRef = makeRef(state.ticketCounter+1);
-    qrBank = 'ing';
+    qrBank = (method==='qr-cbc') ? 'cbc' : 'ing';
     renderSepaQR('qr-sepa', BANK_ING, amt, qrRef);
     document.getElementById('qr-sepa-cbc').innerHTML = '';
+    if(qrBank==='cbc') renderSepaQR('qr-sepa-cbc', BANK_CBC, amt, qrRef);
     applyQrBank();
   } else if(method==='carte-ing'){
     document.getElementById('pay-ing').classList.remove('hidden');
     document.getElementById('ing-amount').textContent = euro(payRemaining());
     ingTry = 0;
-    setTimeout(()=>launchIngSoftPOS(false), 250);
+    launchIngSoftPOS(false); // immédiat : le téléphone accepte mieux l'ouverture juste après l'appui
   } else {
     document.getElementById('pay-sumup').classList.remove('hidden');
     document.getElementById('sumup-amount').textContent = euro(payRemaining());
@@ -2361,7 +2383,7 @@ function savePendingCart(){
 }
 
 /* Ouvre l'app ING SoftPOS (Android). Pas de lien documenté pour pré-remplir le montant :
-   il reste affiché en grand à l'écran. Play Store si l'app n'est pas installée. */
+   il reste affiché en grand à l'écran. Plus de renvoi automatique vers le Play Store (Build 7.18). */
 const ING_SOFTPOS_PKG = 'be.ing.SoftPOS';
 let ingTry = 0; // essai en cours : chaque appui manuel passe à une autre méthode de lancement
 window.launchIngSoftPOS = function(manual){
@@ -2370,10 +2392,9 @@ window.launchIngSoftPOS = function(manual){
     return;
   }
   savePendingCart();
-  const store = 'https://play.google.com/store/apps/details?id='+ING_SOFTPOS_PKG;
   const launcher = 'action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+ING_SOFTPOS_PKG;
   const variants = [
-    'intent:#Intent;'+launcher+';S.browser_fallback_url='+encodeURIComponent(store)+';end',
+    'intent:#Intent;'+launcher+';end', // pas de renvoi automatique vers le Play Store
     'android-app://'+ING_SOFTPOS_PKG,
     'intent:#Intent;action=android.intent.action.MAIN;package='+ING_SOFTPOS_PKG+';end'
   ];
