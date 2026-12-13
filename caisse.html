@@ -390,7 +390,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.22</div>
+    <div class="sub">Caisse · Build 7.23</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -402,7 +402,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.22</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.23</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -415,7 +415,7 @@ nav{display:none}
       <div class="hdr-kpi"><span>Vente carte</span><b id="hdr-sumup">0,00 €</b></div>
       <div class="hdr-kpi" onclick="go('asbl')" style="cursor:pointer" title="Reversé à L'Assiette des 4 pattes aujourd'hui"><span>🐾 4 pattes</span><b id="hdr-asbl">0,00 €</b></div>
     </div>
-    <div id="hdr-marche" onclick="promptRenameMarche()" style="text-align:center;font-size:13px;color:rgba(255,255,255,0.85);margin-top:6px;font-weight:500;cursor:pointer" title="Modifier le nom du marché"></div>
+    <div id="hdr-marche" style="text-align:center;font-size:13px;color:rgba(255,255,255,0.85);margin-top:6px;font-weight:500"></div>
     <div class="hdr-nav" id="hdr-nav">
       <button class="on" id="nav-vente" onclick="go('vente')">
         <svg viewBox="0 0 24 24"><path d="M3 6h18l-1.5 11a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7L3 6z"/><path d="M8 6V4.5A2.5 2.5 0 0 1 10.5 2h3A2.5 2.5 0 0 1 16 4.5V6"/></svg>
@@ -1553,7 +1553,8 @@ function markClosureDone(date, marche){
 
 /* ---- Utilitaires ---- */
 function euro(n){ return (Math.round((n+Number.EPSILON)*100)/100).toFixed(2).replace('.',',')+' €'; }
-function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function localDateStr(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); } // date locale (pas UTC)
+function todayStr(){ return localDateStr(new Date()); }
 function nowTime(){ const d=new Date(); return d.toTimeString().slice(0,5); }
 function parseNum(v){ if(!v) return 0; return parseFloat(String(v).replace(',','.'))||0; }
 function curPrefix(){ return mode==='test' ? 'TEST-' : TICKET_PREFIX; }
@@ -2636,7 +2637,7 @@ function renderPastBanner(){
 }
 window.openPastSale = function(){
   const d = new Date(); d.setDate(d.getDate()-1);
-  const y = d.toISOString().slice(0,10);
+  const y = localDateStr(d);
   const inp = document.getElementById('past-date');
   inp.max = y; inp.value = y;
   document.getElementById('past-label').value = 'livin';
@@ -5247,7 +5248,7 @@ function orderDateStr(order){
   if(!order.createdAt) return '';
   try{
     const d = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
-    return d.toISOString().slice(0,10);
+    return localDateStr(d);
   }catch(e){ return ''; }
 }
 
@@ -5785,8 +5786,27 @@ function renderHeaderKPIs(){
   }
   // Nom du marché
   const hm = document.getElementById('hdr-marche');
-  if(hm) hm.textContent = state.marche ? '🏪 '+state.marche+' ✏️' : '';
+  if(hm) renderHeaderDate();
 }
+/* Date du jour dans l'en-tête (+ nom du marché cliquable pour le renommer) */
+function renderHeaderDate(){
+  const hm = document.getElementById('hdr-marche'); if(!hm) return;
+  const fmt = s => new Date(s+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
+  const today = todayStr();
+  let txt = fmt(today);
+  if(state.day && state.day!==today) txt += ' (jour ouvert : '+fmt(state.day)+')';
+  const key = txt+'|'+(state.marche||'');
+  if(hm.dataset.k===key) return;
+  hm.dataset.k = key;
+  hm.textContent = '';
+  const d = document.createElement('span'); d.textContent = '📅 '+txt; hm.appendChild(d);
+  if(state.marche){
+    const m = document.createElement('span');
+    m.textContent = ' · 🏪 '+state.marche+' ✏️'; m.style.cursor='pointer'; m.title='Modifier le nom du marché';
+    m.onclick = ()=>window.promptRenameMarche(); hm.appendChild(m);
+  }
+}
+setInterval(()=>{ try{ renderHeaderDate(); }catch(e){} }, 30000);
 
 /* ============ CORRECTION DES LIBELLÉS (renommage rétroactif de tout l'historique) ============ */
 function collectLabels(){
