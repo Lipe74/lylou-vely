@@ -390,7 +390,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.25</div>
+    <div class="sub">Caisse · Build 7.26</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -402,7 +402,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.25</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.26</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -1393,32 +1393,6 @@ function cardBreakdown(salesArr){
     });
   });
   return res;
-}
-/* Lignes HTML commission pour UNE vente (ticket de vente), une ligne par prestataire utilisé */
-function cardCommissionLinesHTML(sale, cls){
-  const parts = (sale.payments||[]).filter(p=>p.method==='carte');
-  if(!parts.length) return '';
-  const byProv = {};
-  parts.forEach(p=>{
-    const prov = normalizeProvider(p);
-    if(!byProv[prov]) byProv[prov] = {amount:0, commission:0};
-    byProv[prov].amount += p.amount;
-    byProv[prov].commission += cardPartCommission(p);
-  });
-  const rateTxt = (prov)=>{
-    if(prov==='viva') return `${euro(VIVA_BANCONTACT_FEE)} fixe`;
-    if(prov==='ing') return 'tarif ING';
-    if(prov==='mollie_be') return `${(MOLLIE_DEBIT_RATE*100).toFixed(2).replace(/\.?0+$/,'').replace('.',',')}%`;
-    if(prov==='mollie_intl') return `${(MOLLIE_CREDIT_RATE*100).toFixed(2).replace(/\.?0+$/,'').replace('.',',')}%`;
-    return `${(SUMUP_RATE*100).toFixed(2).replace(/\.?0+$/,'').replace('.',',')}%`;
-  };
-  return Object.keys(byProv).map(prov=>{
-    const d = byProv[prov];
-    if(prov==='ing' && !(d.commission>0)) return ''; // ING : pas d'estimation de frais sur les nouvelles ventes
-    const net = Math.round((d.amount - d.commission)*100)/100;
-    return `<div class="${cls||'t-sub'}" style="color:#a15c00"><span>dont commission ${PROVIDER_LABEL[prov]} (${rateTxt(prov)})</span><span>−${euro(d.commission)}</span></div>
-      <div class="${cls||'t-sub'}"><span>Net reçu ${PROVIDER_LABEL[prov]}</span><span>${euro(net)}</span></div>`;
-  }).join('');
 }
 
 /* ---- État ---- */
@@ -2775,7 +2749,6 @@ function buildSaleTicketBodyHTML(sale){
     const singleLabel = (sale.payments && sale.payments[0]) ? paymentLabel(sale.payments[0]) : METHOD_LABEL[sale.method];
     payInfo = `<div class="t-pay">Paiement : ${singleLabel}${sale.cancelled?' — remboursé':''}</div>`;
   }
-  const sumupBlock = (!sale.cancelled) ? cardCommissionLinesHTML(sale, 't-pay') : '';
   let cashExtra = '';
   const cashPart = sale.payments ? sale.payments.find(p=>p.method==='especes') : null;
   if(cashPart && cashPart.extra && cashPart.extra.rendu > 0){
@@ -2807,7 +2780,6 @@ function buildSaleTicketBodyHTML(sale){
     <div class="t-tot"><span>Total TVAC</span><span>${euro(totalTVAC)}</span></div>
     ${asblBlock}
     ${payInfo}
-    ${sumupBlock}
     ${cashExtra}
     ${stamp}
     <div class="t-qr" id="t-qr"></div>
@@ -5128,12 +5100,12 @@ async function saleTicketToCanvas(sale, scale){
 }
 async function saleTicketToPdfBlob(sale){
   const canvas = await saleTicketToCanvas(sale);
-  const img = canvas.toDataURL('image/png');
+  const img = canvas.toDataURL('image/jpeg', 0.92);
   const { jsPDF } = window.jspdf;
   const wmm = 80;
   const hmm = canvas.height * wmm / canvas.width;
   const pdf = new jsPDF({unit:'mm', format:[wmm, hmm]});
-  pdf.addImage(img, 'PNG', 0, 0, wmm, hmm);
+  pdf.addImage(img, 'JPEG', 0, 0, wmm, hmm);
   return pdf.output('blob');
 }
 

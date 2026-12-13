@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.25</div>
+    <div class="build-tag">Build 7.26</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.25</div>
+    <div class="brand-sub">Espace Admin · Build 7.26</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -171,6 +171,7 @@
     <button class="nav-item" data-panel="caisse" onclick="window.showPanel('caisse')"><span class="ic">🛒</span> Caisse</button>
     <!-- Etsy masqué (Build 7.17) : <button class="nav-item" data-panel="etsy" onclick="window.showPanel('etsy')"><span class="ic">📄</span> Etsy → PDF</button> -->
     <button class="nav-item" data-panel="notedfrais" onclick="window.showPanel('notedfrais')"><span class="ic">🧾</span> Note de frais</button>
+    <button class="nav-item" data-panel="tickets" onclick="window.showPanel('tickets')"><span class="ic">🎟️</span> Tickets Lylou-Vely</button>
     <button class="nav-item" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
     <div class="nav-section">🌐 Web &amp; visibilité</div>
     <button class="nav-item" data-panel="marches" onclick="window.showPanel('marches')"><span class="ic">📍</span> Marchés</button>
@@ -178,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.25</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.26</div>
     </div>
   </div>
 
@@ -712,6 +713,42 @@
           <button class="btn btn-primary" id="ndf-btn-generate" onclick="window.generateNdfPDF()">📥 Générer le justificatif PDF</button>
           <button class="btn btn-ghost" type="button" onclick="window.ndfReset()">🔄 Nouveau document</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== Tickets Lylou-Vely (vente comptoir) ===== -->
+    <div class="panel" id="panel-tickets">
+      <div class="panel-title">Tickets Lylou-Vely</div>
+      <div class="panel-sub">Vente comptoir : un PDF « Vente Comptoir - Lylou-Vely » (récapitulatif + tickets en annexe) à joindre dans Billit, sans client</div>
+
+      <div class="card">
+        <h3>1 · Importer les tickets</h3>
+        <div class="form-group">
+          <label>Tickets PDF ou images (un ou plusieurs) — le n° est lu dans le nom du fichier (ex. LV-0187-ING.pdf), puis la vente est relue dans la caisse</label>
+          <input type="file" id="tkt-files" accept=".pdf,application/pdf,image/*" multiple onchange="window.tktLoadFiles(event)">
+        </div>
+        <div id="tkt-msg" style="font-size:12.5px;color:var(--muted)"></div>
+      </div>
+
+      <div class="card">
+        <h3>2 · Vérifier chaque ticket</h3>
+        <div id="tkt-rows" style="font-size:13.5px;color:var(--muted)">Aucun ticket importé.</div>
+        <div id="tkt-total" style="margin-top:12px;padding:12px 14px;background:var(--violet-wash);border-radius:10px;font-size:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>3 · Document</h3>
+        <div class="form-group">
+          <label>Libellé</label>
+          <input type="text" id="tkt-label" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Note (facultatif, ex. « Versement ING du 14/12/2026 »)</label>
+          <input type="text" id="tkt-note" class="form-input" placeholder="">
+        </div>
+        <button class="btn btn-primary" id="tkt-btn-generate" onclick="window.tktGenerate()">📥 Générer le PDF</button>
+        <button class="btn btn-ghost" style="margin-left:8px" onclick="window.tktReset()">Vider</button>
+        <div id="tkt-gen-msg" style="font-size:12.5px;margin-top:8px;color:var(--muted)"></div>
       </div>
     </div>
 
@@ -3182,6 +3219,218 @@ window.fctGenerate = async function(){
   }finally{ btn.disabled = false; }
 };
 
+/* ================= TICKETS LYLOU-VELY (vente comptoir) ================= */
+const tkt = { rows: [], seq: 0 };
+const TKT_METHODS = { especes:'Espèces', qr:'QR Code', carte:'Carte' };
+const TKT_RATE = 21;
+const tktCents = v => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100);
+
+function tktLabelDefault(){ return 'Vente Comptoir - Lylou-Vely - ' + fctFrDate(fctToday()); }
+
+/* Relit la vente dans la caisse et remplit la ligne (date, montant, type de paiement) */
+async function tktFill(row){
+  row.warn = ''; row.found = false;
+  const ref = fctNormRef(row.ref);
+  if(!ref){ row.warn = 'N° à saisir (ex. LV-0135)'; return; }
+  row.ref = ref;
+  if(ref.startsWith('TEST-')){ row.warn = 'Ticket de test : à saisir à la main'; return; }
+  try{
+    const sale = await window.fctFindSale(ref);
+    if(!sale){ row.warn = 'Introuvable dans la caisse : saisis la date, le montant et le type'; return; }
+    row.found = true;
+    if(sale.date) row.date = sale.date;
+    row.amount = (sale.total || 0).toFixed(2).replace('.', ',');
+    const pays = (sale.payments || []).filter(p => p.method === 'especes' || p.method === 'qr' || p.method === 'carte');
+    const uniq = [...new Set(pays.map(p => p.method))];
+    if(uniq.length === 1) row.method = uniq[0];
+    else if(uniq.length > 1){
+      row.method = pays.slice().sort((a, b) => b.amount - a.amount)[0].method;
+      row.warn = 'Paiement mixte : vérifie le type';
+    } else if(sale.method && TKT_METHODS[sale.method]) row.method = sale.method;
+    if(sale.cancelled) row.warn = 'Ticket ANNULÉ dans la caisse';
+  }catch(e){ row.warn = 'Lecture impossible : ' + e.message; }
+}
+
+window.tktLoadFiles = async function(ev){
+  const files = [...ev.target.files]; ev.target.value = '';
+  const msg = fctEl('tkt-msg'); const rx = /(LV|TEST)[-\s_]?(\d{3,5})/i;
+  let added = 0, dup = 0;
+  for(const file of files){
+    if(tkt.rows.length >= 30){ alert('Maximum 30 tickets par document.'); break; }
+    const ext = file.name.split('.').pop().toLowerCase();
+    const isImg = ['jpg','jpeg','png','gif','webp','bmp'].includes(ext);
+    if(!isImg && ext !== 'pdf'){ msg.textContent = '⚠️ Format ignoré : ' + file.name; continue; }
+    const m = file.name.match(rx);
+    const ref = m ? fctNormRef(m[1].toUpperCase() + '-' + m[2]) : '';
+    if(ref && tkt.rows.some(r => r.ref === ref)){ dup++; continue; }
+    const row = { id: ++tkt.seq, name: file.name, ref, date: '', amount: '', method: 'carte', warn: '', found: false,
+      kind: isImg ? 'image' : 'pdf' };
+    try{
+      if(isImg) row.dataUrl = await ndfReadAs(file, 'url'); else row.buffer = await ndfReadAs(file, 'buffer');
+    }catch(e){ msg.textContent = '⚠️ Lecture impossible : ' + file.name; continue; }
+    tkt.rows.push(row); added++;
+    msg.textContent = 'Lecture des ventes… (' + added + ')';
+    await tktFill(row);
+    window.tktRender();
+  }
+  msg.textContent = added + ' ticket(s) ajouté(s)' + (dup ? ' · ' + dup + ' doublon(s) ignoré(s)' : '') + '.';
+  window.tktRender();
+};
+
+window.tktRender = function(){
+  const box = fctEl('tkt-rows');
+  if(!fctEl('tkt-label').value) fctEl('tkt-label').value = tktLabelDefault();
+  if(!tkt.rows.length){
+    box.innerHTML = 'Aucun ticket importé.';
+    fctEl('tkt-total').innerHTML = '';
+    return;
+  }
+  box.innerHTML = tkt.rows.map((r, i) => {
+    const btns = Object.keys(TKT_METHODS).map(k =>
+      `<button type="button" class="btn ${r.method === k ? 'btn-primary' : 'btn-ghost'}" style="padding:6px 10px;font-size:12.5px" onclick="window.tktSetMethod(${i},'${k}')">${TKT_METHODS[k]}</button>`).join(' ');
+    const st = r.warn ? `<div style="color:var(--red);font-size:12px;margin-top:6px">⚠️ ${ndfEsc(r.warn)}</div>`
+      : (r.found ? '<div style="color:var(--green);font-size:12px;margin-top:6px">✅ Retrouvé dans la caisse</div>' : '');
+    return `<div style="padding:12px 14px;background:var(--violet-wash);border-radius:10px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+        <span>${r.kind === 'image' ? '📷' : '📄'} ${ndfEsc(r.name)}</span>
+        <button type="button" class="btn btn-danger" style="padding:4px 10px;font-size:12px" onclick="window.tktRemove(${i})">✕ Retirer</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px">
+        <div class="form-group" style="margin:0"><label>N° ticket</label><input type="text" class="form-input" value="${ndfEsc(r.ref)}" onchange="window.tktRefChange(${i},this.value)"></div>
+        <div class="form-group" style="margin:0"><label>Date</label><input type="date" class="form-input" value="${ndfEsc(r.date)}" onchange="window.tktField(${i},'date',this.value)"></div>
+        <div class="form-group" style="margin:0"><label>Montant TVAC (€)</label><input type="text" inputmode="decimal" class="form-input" value="${ndfEsc(r.amount)}" oninput="window.tktField(${i},'amount',this.value,true)"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${btns}</div>${st}</div>`;
+  }).join('');
+  window.tktTotals();
+};
+window.tktField = function(i, k, v, noRender){ tkt.rows[i][k] = v; if(noRender) window.tktTotals(); };
+window.tktSetMethod = function(i, m){ tkt.rows[i].method = m; window.tktRender(); };
+window.tktRemove = function(i){ tkt.rows.splice(i, 1); window.tktRender(); };
+window.tktRefChange = async function(i, v){
+  const r = tkt.rows[i]; r.ref = v;
+  if(tkt.rows.some((x, j) => j !== i && x.ref && x.ref === fctNormRef(v))){ r.warn = 'Ce n° est déjà dans la liste'; window.tktRender(); return; }
+  await tktFill(r); window.tktRender();
+};
+window.tktReset = function(){
+  tkt.rows = []; fctEl('tkt-label').value = ''; fctEl('tkt-note').value = '';
+  fctEl('tkt-msg').textContent = ''; fctEl('tkt-gen-msg').textContent = '';
+  window.tktRender();
+};
+
+/* Totaux en centimes : HTVA calculé ticket par ticket (comme sur les tickets), TVA = TVAC − HTVA */
+function tktCompute(){
+  const k = 1 + TKT_RATE / 100;
+  const rows = tkt.rows.map(r => { const ttc = tktCents(r.amount); return { r, ttc, ht: Math.round(ttc / k) }; });
+  const totalTtc = rows.reduce((a, x) => a + x.ttc, 0);
+  const totalHt = rows.reduce((a, x) => a + x.ht, 0);
+  return { rows, totalTtc, totalHt, tva: totalTtc - totalHt };
+}
+window.tktTotals = function(){
+  const c = tktCompute();
+  const byM = {}; c.rows.forEach(x => { byM[x.r.method] = (byM[x.r.method] || 0) + x.ttc; });
+  const detail = Object.keys(byM).map(m => TKT_METHODS[m] + ' ' + fctMoney(byM[m])).join(' · ');
+  fctEl('tkt-total').innerHTML = `<strong>${c.rows.length} ticket(s) · Total TVAC ${fctMoney(c.totalTtc)}</strong>` +
+    `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">HTVA ${fctMoney(c.totalHt)} · TVA ${TKT_RATE} % ${fctMoney(c.tva)}${detail ? ' · ' + detail : ''}</div>`;
+};
+
+/* Pages à joindre : PDF rendus en JPEG (léger), images normalisées */
+async function tktAttachmentPages(r){
+  const pages = [];
+  if(r.kind === 'image'){
+    const jpg = await ndfNormalizeImage(r.dataUrl);
+    if(jpg) pages.push({ dataUrl: jpg });
+  } else if(typeof pdfjsLib !== 'undefined'){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(r.buffer.slice(0)) }).promise;
+    for(let i = 1; i <= Math.min(pdf.numPages, 5); i++){
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 3 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      pages.push({ dataUrl: c.toDataURL('image/jpeg', 0.85) });
+    }
+  }
+  return pages;
+}
+
+window.tktGenerate = async function(){
+  if(!window.jspdf){ alert('jsPDF non chargé — recharge la page et réessaie.'); return; }
+  if(!tkt.rows.length){ alert('Importe au moins un ticket.'); return; }
+  const bad = tkt.rows.findIndex(r => !r.ref || !r.date || tktCents(r.amount) <= 0);
+  if(bad >= 0){ alert('Ticket ' + (bad + 1) + ' : n°, date et montant sont obligatoires.'); return; }
+  const btn = fctEl('tkt-btn-generate'); btn.disabled = true;
+  const msg = fctEl('tkt-gen-msg'); msg.textContent = 'Génération en cours…';
+  try{
+    const { jsPDF } = window.jspdf;
+    const ent = Object.assign({}, NDF_ENT.zen, { nom:'Zen-Connect SRL', societe:'Zen-Connect SRL' });
+    const logo = await ndfLoadLogo(NDF_ENT.zen.logo);
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+    const money = c => (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' EUR';
+    const label = fctEl('tkt-label').value.trim() || tktLabelDefault();
+    const note = fctEl('tkt-note').value.trim();
+    const today = fctToday();
+    const c = tktCompute();
+
+    ndfDrawHeader(doc, PW, ent, logo, 'Vente comptoir', 'Lylou-Vely  ·  récapitulatif', fctFrDate(today));
+    let y = 50;
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...ent.c1);
+    doc.text(label, 14, y); y += 6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...NDF_MU);
+    doc.text(`Zen-Connect SRL (Lylou-Vely)  ·  ${NDF_ADRESSE}  ·  TVA ${NDF_TVA}`, 14, y); y += 3;
+
+    doc.autoTable({
+      startY: y + 3,
+      head: [['Date', 'N° ticket', 'Paiement', 'HTVA', 'TVA ' + TKT_RATE + ' %', 'Total TVAC']],
+      body: c.rows.map(x => [fctFrDate(x.r.date), x.r.ref, TKT_METHODS[x.r.method], money(x.ht), money(x.ttc - x.ht), money(x.ttc)]),
+      foot: [['Total', c.rows.length + ' ticket(s)', '', money(c.totalHt), money(c.tva), money(c.totalTtc)]],
+      showFoot: 'lastPage',
+      headStyles:{ fillColor:ent.c1, textColor:NDF_WH, fontSize:9, fontStyle:'bold' },
+      footStyles:{ fillColor:ndfTint(ent.c1), textColor:ent.c1, fontSize:10, fontStyle:'bold' },
+      bodyStyles:{ fontSize:9 },
+      columnStyles:{ 3:{ halign:'right' }, 4:{ halign:'right' }, 5:{ halign:'right', fontStyle:'bold' } },
+      margin:{ left:14, right:14 }, theme:'grid'
+    });
+    let ty = doc.lastAutoTable.finalY + 8;
+    if(note){
+      if(ty > PH - 30){ doc.addPage(); ty = 20; }
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(60,50,75);
+      doc.text(note, 14, ty); ty += 7;
+    }
+    doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(...NDF_MU);
+    if(ty > PH - 20){ doc.addPage(); ty = 20; }
+    doc.text('Ventes au comptoir (particuliers) : les tickets de caisse correspondants sont joints en annexe.', 14, ty);
+
+    // Annexes : un ticket par page, taille proche de l'original
+    for(let i = 0; i < c.rows.length; i++){
+      const r = c.rows[i].r;
+      msg.textContent = 'Annexes… (' + (i + 1) + '/' + c.rows.length + ')';
+      let pages = [];
+      try{ pages = await tktAttachmentPages(r); }catch(e){ console.warn('Annexe non intégrée :', r.name, e); }
+      pages.forEach((pg, k) => {
+        doc.addPage();
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...ent.c1);
+        doc.text(`Annexe ${i + 1}/${c.rows.length} : ticket ${r.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
+        try{
+          const p = doc.getImageProperties(pg.dataUrl);
+          const s = Math.min(110 / p.width, (PH - 30) / p.height);
+          const w = p.width * s, h = p.height * s;
+          doc.addImage(pg.dataUrl, 'JPEG', (PW - w) / 2, 18, w, h);
+        }catch(e){}
+      });
+    }
+
+    const refs = c.rows.map(x => x.r.ref);
+    const mid = refs.length <= 3 ? refs.join('_') : refs.length + '-tickets';
+    const d = fctToday().split('-').reverse().join('-');
+    doc.save('Vente-Comptoir_' + mid + '_' + d + '.pdf');
+    msg.textContent = '✅ PDF généré (' + c.rows.length + ' ticket(s), ' + money(c.totalTtc) + ').';
+  }catch(e){
+    msg.textContent = '⚠️ Erreur : ' + e.message;
+  }finally{ btn.disabled = false; }
+};
+
 /* ---- Historique ---- */
 window.fctRenderHistory = function(){
   const box = fctEl('fct-history'); if(!box) return;
@@ -3202,6 +3451,7 @@ window.fctRedownload = async function(i){
 
 fctEl('fct-date').value = fctToday();
 window.fctRenderLines();
+window.tktRender();
 </script>
 </body>
 </html>

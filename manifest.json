@@ -22,15 +22,6 @@
       "purpose": "any maskable"
     }
   ],
-  "shortcuts": [
-    {
-      "name": "Ma carte fidélité",
-      "short_name": "Fidélité",
-      "description": "Accéder à ma carte de points",
-      "url": "/fidelite.html",
-      "icons": [{ "src": "images/logo.png", "sizes": "192x192" }]
-    }
-  ],
   "categories": ["shopping", "lifestyle"],
   "screenshots": []
 }
