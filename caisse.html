@@ -382,7 +382,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.19</div>
+    <div class="sub">Caisse · Build 7.20</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -394,7 +394,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.19</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.20</small></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -863,12 +863,9 @@ nav{display:none}
       <div class="qr-amount-lbl">Montant à taper dans l'app ING SoftPOS</div>
       <div class="pay-amt" id="ing-amount">0,00 €</div>
       <div class="confirm-icon">💳</div>
-      <p class="confirm-steps"><b>1.</b> Ouvre l'app ING SoftPOS sur ton téléphone.<br><b>2.</b> Tape le montant ci-dessus et fais taper la carte du client.<br><b>3.</b> Une fois accepté, reviens ici et choisis le type de carte.</p>
+      <p class="confirm-steps"><b>1.</b> Ouvre l'app ING SoftPOS sur ton téléphone.<br><b>2.</b> Tape le montant ci-dessus et fais taper la carte du client.<br><b>3.</b> Une fois accepté, reviens ici et valide le paiement.</p>
       <button class="btn btn-outline" onclick="copyIngAmount()" style="width:auto;padding:6px 14px;font-size:12px;margin-bottom:14px">📋 Copier le montant</button>
-      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','bancontact')" style="margin-bottom:8px">💳 Bancontact — Paiement accepté ✓</button>
-      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','debit')" style="margin-bottom:8px">💳 Visa/Mastercard débit — Paiement accepté ✓</button>
-      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','credit')" style="margin-bottom:8px">💳 Carte crédit / pro (1,05%) — Paiement accepté ✓</button>
-      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','debit_nonue')">💳 Débit hors UE (0,95%) — Paiement accepté ✓</button>
+      <button class="btn btn-primary confirm-delay" onclick="confirmExternal('carte','ing','nofee')">💳 Paiement accepté ✓</button>
       <div class="confirm-refused">
         <button class="btn btn-outline" onclick="backToChoice()">Retour</button>
         <button class="btn btn-danger" onclick="backToChoice()">Refusé / Annulé</button>
@@ -1314,6 +1311,7 @@ const ETSY_RATE = ETSY_TRANSACTION_RATE + ETSY_PAYMENT_RATE; // ~10,5% total
 const ING_CREDIT_RATE = 0.0105;   // 1,05% Visa/Mastercard crédit (à vérifier pour cartes pro)
 const ING_DEBIT_NONUE_RATE = 0.0095; // 0,95% débit hors UE
 function ingCommission(amount, cardType){
+  if(cardType==='nofee') return 0; // depuis Build 7.20 : ING facture ses frais chaque mois, rien n'est retenu par paiement
   const a = amount || 0;
   let c;
   if(cardType==='credit') c = a*ING_CREDIT_RATE;
@@ -1372,6 +1370,7 @@ function cardCommissionLinesHTML(sale, cls){
   };
   return Object.keys(byProv).map(prov=>{
     const d = byProv[prov];
+    if(prov==='ing' && !(d.commission>0)) return ''; // ING : pas d'estimation de frais sur les nouvelles ventes
     const net = Math.round((d.amount - d.commission)*100)/100;
     return `<div class="${cls||'t-sub'}" style="color:#a15c00"><span>dont commission ${PROVIDER_LABEL[prov]} (${rateTxt(prov)})</span><span>−${euro(d.commission)}</span></div>
       <div class="${cls||'t-sub'}"><span>Net reçu ${PROVIDER_LABEL[prov]}</span><span>${euro(net)}</span></div>`;
@@ -3670,7 +3669,7 @@ function renderJournal(){
     const parts = [];
     if(bd.sumup.amount>0) parts.push(`SumUp −${euro(bd.sumup.commission)}`);
     if(bd.viva.amount>0) parts.push(`Viva −${euro(bd.viva.commission)}`);
-    if(bd.ing.amount>0) parts.push(`ING −${euro(bd.ing.commission)}`);
+    if(bd.ing.amount>0 && bd.ing.commission>0) parts.push(`ING −${euro(bd.ing.commission)}`);
     if(bd.mollie_be.amount>0) parts.push(`Mollie Belge −${euro(bd.mollie_be.commission)}`);
     if(bd.mollie_intl.amount>0) parts.push(`Mollie Étrangère −${euro(bd.mollie_intl.commission)}`);
     jrFee.textContent = parts.join(' · ');
@@ -3768,7 +3767,7 @@ function renderJournal(){
       const mFeeParts = [];
       if(mBd.sumup.amount>0) mFeeParts.push(`SumUp −${euro(mBd.sumup.commission)}`);
       if(mBd.viva.amount>0) mFeeParts.push(`Viva −${euro(mBd.viva.commission)}`);
-      if(mBd.ing.amount>0) mFeeParts.push(`ING −${euro(mBd.ing.commission)}`);
+      if(mBd.ing.amount>0 && mBd.ing.commission>0) mFeeParts.push(`ING −${euro(mBd.ing.commission)}`);
       if(mBd.mollie_be.amount>0) mFeeParts.push(`Mollie Belge −${euro(mBd.mollie_be.commission)}`);
       if(mBd.mollie_intl.amount>0) mFeeParts.push(`Mollie Étrangère −${euro(mBd.mollie_intl.commission)}`);
       const mFeeTxt = mFeeParts.length ? ` (${mFeeParts.join(' · ')})` : '';
@@ -4310,7 +4309,7 @@ function buildJournalHTML(marcheFilter){
         ${(()=>{ const bd=cardBreakdown(s); let h='';
           if(bd.sumup.amount>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.sumup.commission)}</b><span>Commission SumUp</span></div>`;
           if(bd.viva.amount>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.viva.commission)}</b><span>Commission Viva</span></div>`;
-          if(bd.ing.amount>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.ing.commission)}</b><span>Commission ING</span></div>`;
+          if(bd.ing.amount>0 && bd.ing.commission>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.ing.commission)}</b><span>Commission ING</span></div>`;
           if(bd.mollie_be.amount>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.mollie_be.commission)}</b><span>Commission Mollie Belge</span></div>`;
           if(bd.mollie_intl.amount>0) h+=`<div class="jh-kpi fee"><b>−${euro(bd.mollie_intl.commission)}</b><span>Commission Mollie Étrangère</span></div>`;
           return h; })()}
@@ -4329,7 +4328,7 @@ function buildJournalHTML(marcheFilter){
       const gFeeParts = [];
       if(gBd.sumup.amount>0) gFeeParts.push(`commission SumUp −${euro(gBd.sumup.commission)}`);
       if(gBd.viva.amount>0) gFeeParts.push(`commission Viva −${euro(gBd.viva.commission)}`);
-      if(gBd.ing.amount>0) gFeeParts.push(`commission ING −${euro(gBd.ing.commission)}`);
+      if(gBd.ing.amount>0 && gBd.ing.commission>0) gFeeParts.push(`commission ING −${euro(gBd.ing.commission)}`);
       if(gBd.mollie_be.amount>0) gFeeParts.push(`commission Mollie Belge −${euro(gBd.mollie_be.commission)}`);
       if(gBd.mollie_intl.amount>0) gFeeParts.push(`commission Mollie Étrangère −${euro(gBd.mollie_intl.commission)}`);
       const gFeeTxt = gFeeParts.length ? ` (${gFeeParts.join(', ')})` : '';
@@ -5228,7 +5227,7 @@ function buildZTicketHTML(day, marche, ca, esp, qr, carte, cancelledN, theo, inT
     ${(()=>{ const bd=cardBreakdown(valid); let h='';
       if(bd.sumup.amount>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission SumUp</span><span>−${euro(bd.sumup.commission)}</span></div>`;
       if(bd.viva.amount>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission Viva Wallet</span><span>−${euro(bd.viva.commission)}</span></div>`;
-      if(bd.ing.amount>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission ING</span><span>−${euro(bd.ing.commission)}</span></div>`;
+      if(bd.ing.amount>0 && bd.ing.commission>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission ING</span><span>−${euro(bd.ing.commission)}</span></div>`;
       if(bd.mollie_be.amount>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission Mollie Belge</span><span>−${euro(bd.mollie_be.commission)}</span></div>`;
       if(bd.mollie_intl.amount>0) h+=`<div class="t-sub" style="color:#a15c00"><span>dont commission Mollie Étrangère</span><span>−${euro(bd.mollie_intl.commission)}</span></div>`;
       return h; })()}
