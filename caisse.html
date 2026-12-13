@@ -58,10 +58,17 @@ header.test-mode{background:linear-gradient(160deg,#e65c00 0%,#c44b00 100%);box-
 .hdr-kpi span{display:block;font-size:9px;letter-spacing:1px;text-transform:uppercase;opacity:.8}
 .hdr-kpi b{font-size:15px;font-weight:500}
 @media (max-width:700px){
-  .hdr-kpis{grid-template-columns:repeat(6,1fr)}
-  .hdr-kpi{grid-column:span 2}
+  header{padding:8px 12px 6px}
+  .hdr-kpis{grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+  .hdr-kpi{grid-column:span 2;padding:3px 4px}
   .hdr-kpi:nth-child(n+4){grid-column:span 3}
+  .hdr-kpi span{font-size:8px;letter-spacing:.5px}
+  .hdr-kpi b{font-size:14px}
+  .hdr-nav{margin-top:6px;padding-top:5px}
+  .mv-head h3{flex:1 1 100% !important}
 }
+/* Etsy masqué (voir SHOW_ETSY dans le script) — les données restent intactes */
+.no-etsy #nav-etsy,.no-etsy #jr-etsy-wrap,.no-etsy .etsy-btn{display:none !important}
 
 /* Test banner */
 #test-banner{background:#f6a623;color:#4a2e00;text-align:center;font-size:12px;font-weight:500;letter-spacing:.3px;padding:7px 12px;position:sticky;top:0;z-index:45;display:none}
@@ -371,7 +378,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.16</div>
+    <div class="sub">Caisse · Build 7.17</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -383,7 +390,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.16</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.17</small></div>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -619,13 +626,13 @@ nav{display:none}
       </div>
       <!-- Liste mouvements du jour -->
       <div class="card">
-        <div class="row-btns" style="margin-bottom:10px">
+        <div class="row-btns mv-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
           <h3 style="font-size:19px;flex:1">Mouvements du jour</h3>
           <button class="btn btn-outline" style="width:auto;padding:8px 14px;font-size:13px" onclick="downloadDayMovementsPDF()">📄 PDF</button>
           <button class="btn btn-outline" style="width:auto;padding:8px 14px;font-size:13px" onclick="printDayMovements('58mm')">🖨 58mm</button>
           <button class="btn btn-outline" style="width:auto;padding:8px 14px;font-size:13px" onclick="printDayMovements('a4')">🖨 A4</button>
           <button class="btn btn-primary" style="width:auto;padding:8px 14px;font-size:13px" onclick="openVirement()">💰 Versement</button>
-          <button class="btn btn-outline" style="width:auto;padding:8px 14px;font-size:13px" onclick="openEtsyVersement()">🛍 Etsy</button>
+          <button class="btn btn-outline etsy-btn" style="width:auto;padding:8px 14px;font-size:13px" onclick="openEtsyVersement()">🛍 Etsy</button>
         </div>
         <div id="mv-list"></div>
       </div>
@@ -1211,6 +1218,8 @@ const TVA_RATE = 0.21;
 /* Modes */
 const STORE_PROD = "lylou_caisse_prod_v2";
 const STORE_TEST = "lylou_caisse_test_v2";
+const SHOW_ETSY = false; // true = réaffiche tout ce qui touche à Etsy
+document.documentElement.classList.toggle('no-etsy', !SHOW_ETSY);
 let mode = 'prod'; // caisse.html = production uniquement (caisse-test.html est verrouillé en Test)
 function storeKey(){ return mode==='test' ? STORE_TEST : STORE_PROD; }
 
@@ -1712,7 +1721,15 @@ window.confirmFond = async function(){
 };
 
 /* ---- Navigation ---- */
-window.go = function(tab){
+/* Mobile : seuls les onglets restent collés ; titre, tuiles et marché défilent avec la page */
+function fitHeader(){
+  const h=document.querySelector('header'), n=document.getElementById('hdr-nav');
+  if(!h||!n) return;
+  h.style.top = window.matchMedia('(max-width:700px)').matches ? (-Math.max(0,n.offsetTop-4))+'px' : '';
+}
+window.addEventListener('resize',fitHeader); window.addEventListener('load',fitHeader);
+setInterval(fitHeader,1500);
+window.go = function(tab){ fitHeader();
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
   document.querySelectorAll('.hdr-nav button').forEach(b=>b.classList.remove('on'));
