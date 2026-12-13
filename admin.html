@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.26</div>
+    <div class="build-tag">Build 7.27</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.26</div>
+    <div class="brand-sub">Espace Admin · Build 7.27</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.26</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.27</div>
     </div>
   </div>
 
@@ -740,11 +740,11 @@
         <h3>3 · Document</h3>
         <div class="form-group">
           <label>Libellé</label>
-          <input type="text" id="tkt-label" class="form-input">
+          <input type="text" id="tkt-label" class="form-input" oninput="window.tktLabelEdited()">
         </div>
         <div class="form-group">
-          <label>Note (facultatif, ex. « Versement ING du 14/12/2026 »)</label>
-          <input type="text" id="tkt-note" class="form-input" placeholder="">
+          <label>Date du versement ING (paiements par carte)</label>
+          <input type="date" id="tkt-vdate" class="form-input" onchange="window.tktRender()">
         </div>
         <button class="btn btn-primary" id="tkt-btn-generate" onclick="window.tktGenerate()">📥 Générer le PDF</button>
         <button class="btn btn-ghost" style="margin-left:8px" onclick="window.tktReset()">Vider</button>
@@ -3220,12 +3220,36 @@ window.fctGenerate = async function(){
 };
 
 /* ================= TICKETS LYLOU-VELY (vente comptoir) ================= */
-const tkt = { rows: [], seq: 0 };
-const TKT_METHODS = { especes:'Espèces', qr:'QR Code', carte:'Carte' };
+const tkt = { rows: [], seq: 0, labelManual: false };
+const TKT_METHODS = { qr:'QR Code', carte:'Carte' };
+const TKT_WORD = { qr:'QR', carte:'Carte', mixte:'Mixte' };
 const TKT_RATE = 21;
 const tktCents = v => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100);
 
-function tktLabelDefault(){ return 'Vente Comptoir - Lylou-Vely - ' + fctFrDate(fctToday()); }
+/* Type du lot : 'qr', 'carte' ou 'mixte' */
+function tktKind(){
+  const set = new Set(tkt.rows.map(r => r.method).filter(Boolean));
+  return set.size === 1 ? [...set][0] : (set.size > 1 ? 'mixte' : '');
+}
+/* Libellé automatique : QR = n° du ticket ; carte = date du versement ING + nombre de tickets */
+function tktLabelDefault(){
+  const base = 'Vente Comptoir - Lylou-Vely';
+  const n = tkt.rows.length, kind = tktKind();
+  if(!n || !kind) return base;
+  if(kind === 'qr') return base + ' - QR ' + (n === 1 ? tkt.rows[0].ref : '(' + n + ' tickets)');
+  const vd = fctEl('tkt-vdate').value;
+  return base + ' - ' + TKT_WORD[kind] + (vd ? ' - versement ING du ' + fctFrDate(vd) : '') + ' (' + n + ' ticket' + (n > 1 ? 's' : '') + ')';
+}
+function tktFileName(){
+  const kind = tktKind(), n = tkt.rows.length;
+  if(kind === 'qr'){
+    const refs = tkt.rows.map(r => r.ref);
+    return 'Vente-Comptoir_QR_' + (n === 1 ? refs[0] : refs[0] + '_a_' + refs[n - 1]) + '.pdf';
+  }
+  const vd = fctEl('tkt-vdate').value;
+  return 'Vente-Comptoir_' + TKT_WORD[kind] + '_ING_' + (vd ? vd.split('-').reverse().join('-') : fctToday().split('-').reverse().join('-')) + '.pdf';
+}
+window.tktLabelEdited = function(){ tkt.labelManual = true; };
 
 /* Relit la vente dans la caisse et remplit la ligne (date, montant, type de paiement) */
 async function tktFill(row){
@@ -3242,11 +3266,16 @@ async function tktFill(row){
     row.amount = (sale.total || 0).toFixed(2).replace('.', ',');
     const pays = (sale.payments || []).filter(p => p.method === 'especes' || p.method === 'qr' || p.method === 'carte');
     const uniq = [...new Set(pays.map(p => p.method))];
-    if(uniq.length === 1) row.method = uniq[0];
-    else if(uniq.length > 1){
-      row.method = pays.slice().sort((a, b) => b.amount - a.amount)[0].method;
+    const noCash = pays.filter(p => p.method !== 'especes');
+    if(uniq.length === 1 && uniq[0] !== 'especes') row.method = uniq[0];
+    else if(uniq.length === 1 || !noCash.length){
+      row.method = '';
+      row.warn = 'Paiement en espèces : à traiter via le versement banque (retire ce ticket)';
+    } else {
+      row.method = noCash.slice().sort((a, b) => b.amount - a.amount)[0].method;
       row.warn = 'Paiement mixte : vérifie le type';
-    } else if(sale.method && TKT_METHODS[sale.method]) row.method = sale.method;
+    }
+    if(!uniq.length && sale.method && TKT_METHODS[sale.method]){ row.method = sale.method; row.warn = ''; }
     if(sale.cancelled) row.warn = 'Ticket ANNULÉ dans la caisse';
   }catch(e){ row.warn = 'Lecture impossible : ' + e.message; }
 }
@@ -3263,7 +3292,7 @@ window.tktLoadFiles = async function(ev){
     const m = file.name.match(rx);
     const ref = m ? fctNormRef(m[1].toUpperCase() + '-' + m[2]) : '';
     if(ref && tkt.rows.some(r => r.ref === ref)){ dup++; continue; }
-    const row = { id: ++tkt.seq, name: file.name, ref, date: '', amount: '', method: 'carte', warn: '', found: false,
+    const row = { id: ++tkt.seq, name: file.name, ref, date: '', amount: '', method: '', warn: '', found: false,
       kind: isImg ? 'image' : 'pdf' };
     try{
       if(isImg) row.dataUrl = await ndfReadAs(file, 'url'); else row.buffer = await ndfReadAs(file, 'buffer');
@@ -3279,7 +3308,8 @@ window.tktLoadFiles = async function(ev){
 
 window.tktRender = function(){
   const box = fctEl('tkt-rows');
-  if(!fctEl('tkt-label').value) fctEl('tkt-label').value = tktLabelDefault();
+  if(!fctEl('tkt-vdate').value) fctEl('tkt-vdate').value = fctToday();
+  if(!tkt.labelManual || !fctEl('tkt-label').value) fctEl('tkt-label').value = tktLabelDefault();
   if(!tkt.rows.length){
     box.innerHTML = 'Aucun ticket importé.';
     fctEl('tkt-total').innerHTML = '';
@@ -3313,7 +3343,7 @@ window.tktRefChange = async function(i, v){
   await tktFill(r); window.tktRender();
 };
 window.tktReset = function(){
-  tkt.rows = []; fctEl('tkt-label').value = ''; fctEl('tkt-note').value = '';
+  tkt.rows = []; tkt.labelManual = false; fctEl('tkt-label').value = ''; fctEl('tkt-vdate').value = fctToday();
   fctEl('tkt-msg').textContent = ''; fctEl('tkt-gen-msg').textContent = '';
   window.tktRender();
 };
@@ -3329,7 +3359,7 @@ function tktCompute(){
 window.tktTotals = function(){
   const c = tktCompute();
   const byM = {}; c.rows.forEach(x => { byM[x.r.method] = (byM[x.r.method] || 0) + x.ttc; });
-  const detail = Object.keys(byM).map(m => TKT_METHODS[m] + ' ' + fctMoney(byM[m])).join(' · ');
+  const detail = Object.keys(byM).map(m => (TKT_METHODS[m] || 'Type à choisir') + ' ' + fctMoney(byM[m])).join(' · ');
   fctEl('tkt-total').innerHTML = `<strong>${c.rows.length} ticket(s) · Total TVAC ${fctMoney(c.totalTtc)}</strong>` +
     `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">HTVA ${fctMoney(c.totalHt)} · TVA ${TKT_RATE} % ${fctMoney(c.tva)}${detail ? ' · ' + detail : ''}</div>`;
 };
@@ -3359,6 +3389,9 @@ window.tktGenerate = async function(){
   if(!tkt.rows.length){ alert('Importe au moins un ticket.'); return; }
   const bad = tkt.rows.findIndex(r => !r.ref || !r.date || tktCents(r.amount) <= 0);
   if(bad >= 0){ alert('Ticket ' + (bad + 1) + ' : n°, date et montant sont obligatoires.'); return; }
+  const noType = tkt.rows.findIndex(r => !TKT_METHODS[r.method]);
+  if(noType >= 0){ alert('Ticket ' + (noType + 1) + ' (' + tkt.rows[noType].ref + ') : choisis QR Code ou Carte.\nLes tickets en espèces vont dans le versement banque : retire-le de la liste.'); return; }
+  if(tktKind() !== 'qr' && !fctEl('tkt-vdate').value){ alert('Indique la date du versement ING.'); return; }
   const btn = fctEl('tkt-btn-generate'); btn.disabled = true;
   const msg = fctEl('tkt-gen-msg'); msg.textContent = 'Génération en cours…';
   try{
@@ -3369,7 +3402,7 @@ window.tktGenerate = async function(){
     const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
     const money = c => (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' EUR';
     const label = fctEl('tkt-label').value.trim() || tktLabelDefault();
-    const note = fctEl('tkt-note').value.trim();
+    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ING du ' + fctFrDate(fctEl('tkt-vdate').value) : '';
     const today = fctToday();
     const c = tktCompute();
 
@@ -3421,10 +3454,7 @@ window.tktGenerate = async function(){
       });
     }
 
-    const refs = c.rows.map(x => x.r.ref);
-    const mid = refs.length <= 3 ? refs.join('_') : refs.length + '-tickets';
-    const d = fctToday().split('-').reverse().join('-');
-    doc.save('Vente-Comptoir_' + mid + '_' + d + '.pdf');
+    doc.save(tktFileName());
     msg.textContent = '✅ PDF généré (' + c.rows.length + ' ticket(s), ' + money(c.totalTtc) + ').';
   }catch(e){
     msg.textContent = '⚠️ Erreur : ' + e.message;
