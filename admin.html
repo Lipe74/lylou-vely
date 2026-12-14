@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.28</div>
+    <div class="build-tag">Build 7.29</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.28</div>
+    <div class="brand-sub">Espace Admin · Build 7.29</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.28</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.29</div>
     </div>
   </div>
 
@@ -728,6 +728,11 @@
           <input type="file" id="tkt-files" accept=".pdf,application/pdf,image/*" multiple onchange="window.tktLoadFiles(event)">
         </div>
         <div id="tkt-msg" style="font-size:12.5px;color:var(--muted)"></div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Reçu ING du versement (PDF, pour les paiements par carte) — lit la date, la référence CLEARING et le total</label>
+          <input type="file" id="tkt-ing-file" accept=".pdf,application/pdf" onchange="window.tktLoadIng(event)">
+        </div>
+        <div id="tkt-ing-msg" style="font-size:12.5px;color:var(--muted)"></div>
       </div>
 
       <div class="card">
@@ -745,6 +750,10 @@
         <div class="form-group">
           <label>Date du versement ING (paiements par carte)</label>
           <input type="date" id="tkt-vdate" class="form-input" onchange="window.tktRender()">
+        </div>
+        <div class="form-group">
+          <label>Référence ING (ex. CLEARING-202610698833)</label>
+          <input type="text" id="tkt-ingref" class="form-input" oninput="window.tktRender()">
         </div>
         <button class="btn btn-primary" id="tkt-btn-generate" onclick="window.tktGenerate()">📥 Générer le PDF</button>
         <button class="btn btn-ghost" style="margin-left:8px" onclick="window.tktReset()">Vider</button>
@@ -3220,7 +3229,7 @@ window.fctGenerate = async function(){
 };
 
 /* ================= TICKETS LYLOU-VELY (vente comptoir) ================= */
-const tkt = { rows: [], seq: 0, labelManual: false };
+const tkt = { rows: [], seq: 0, labelManual: false, ing: null };
 const TKT_METHODS = { qr:'QR Code', carte:'Carte' };
 const TKT_WORD = { qr:'QR', carte:'Carte', mixte:'Mixte' };
 const TKT_RATE = 21;
@@ -3231,25 +3240,63 @@ function tktKind(){
   const set = new Set(tkt.rows.map(r => r.method).filter(Boolean));
   return set.size === 1 ? [...set][0] : (set.size > 1 ? 'mixte' : '');
 }
-/* Libellé automatique : QR = n° du ticket ; carte = date du versement ING + nombre de tickets */
+/* Date d'un ticket QR (le plus récent du lot) */
+function tktQrDate(){ return tkt.rows.map(r => r.date).filter(Boolean).sort().pop() || fctToday(); }
+/* Libellé standard : carte = « Vente Comptoir - date versement - n° ING » ; QR = « Vente Comptoir - date - QR LV-xxxx » */
 function tktLabelDefault(){
-  const base = 'Vente Comptoir - Lylou-Vely';
+  const base = 'Vente Comptoir';
   const n = tkt.rows.length, kind = tktKind();
   if(!n || !kind) return base;
-  if(kind === 'qr') return base + ' - QR ' + (n === 1 ? tkt.rows[0].ref : '(' + n + ' tickets)');
-  const vd = fctEl('tkt-vdate').value;
-  return base + ' - ' + TKT_WORD[kind] + (vd ? ' - versement ING du ' + fctFrDate(vd) : '') + ' (' + n + ' ticket' + (n > 1 ? 's' : '') + ')';
+  if(kind === 'qr'){
+    return base + ' - ' + fctFrDate(tktQrDate()) + ' - QR ' + (n === 1 ? tkt.rows[0].ref : tkt.rows[0].ref + ' à ' + tkt.rows[n - 1].ref);
+  }
+  const vd = fctEl('tkt-vdate').value, ref = fctEl('tkt-ingref').value.trim();
+  return base + (vd ? ' - ' + fctFrDate(vd) : '') + (ref ? ' - ' + ref : '');
 }
 function tktFileName(){
   const kind = tktKind(), n = tkt.rows.length;
+  const dmy = iso => iso.split('-').reverse().join('-');
   if(kind === 'qr'){
     const refs = tkt.rows.map(r => r.ref);
-    return 'Vente-Comptoir_QR_' + (n === 1 ? refs[0] : refs[0] + '_a_' + refs[n - 1]) + '.pdf';
+    return 'Vente-Comptoir_' + dmy(tktQrDate()) + '_QR_' + (n === 1 ? refs[0] : refs[0] + '_a_' + refs[n - 1]) + '.pdf';
   }
-  const vd = fctEl('tkt-vdate').value;
-  return 'Vente-Comptoir_' + TKT_WORD[kind] + '_ING_' + (vd ? vd.split('-').reverse().join('-') : fctToday().split('-').reverse().join('-')) + '.pdf';
+  const vd = fctEl('tkt-vdate').value, ref = fctEl('tkt-ingref').value.trim().replace(/[^A-Za-z0-9-]+/g, '');
+  return 'Vente-Comptoir_' + dmy(vd || fctToday()) + (ref ? '_' + ref : '') + '.pdf';
 }
 window.tktLabelEdited = function(){ tkt.labelManual = true; };
+
+/* Reçu ING : lit la référence CLEARING, la date et le total dans le texte du PDF (repli : nom du fichier) */
+async function tktPdfText(buffer){
+  if(typeof pdfjsLib === 'undefined') return '';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)) }).promise;
+  let txt = '';
+  for(let i = 1; i <= Math.min(pdf.numPages, 3); i++){
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    txt += tc.items.map(it => it.str).join(' ') + ' ';
+  }
+  return txt.replace(/\s+/g, ' ');
+}
+window.tktLoadIng = async function(ev){
+  const file = ev.target.files[0]; ev.target.value = '';
+  if(!file) return;
+  const msg = fctEl('tkt-ing-msg'); msg.textContent = 'Lecture du reçu ING…';
+  try{
+    const buffer = await ndfReadAs(file, 'buffer');
+    let txt = ''; try{ txt = await tktPdfText(buffer); }catch(e){ console.warn('Texte du reçu ING illisible', e); }
+    const ing = { name: file.name, buffer, ref: '', date: '', total: null };
+    let m = (txt + ' ' + file.name).match(/CLEARING[-\s]?(\d{6,})/i); if(m) ing.ref = 'CLEARING-' + m[1];
+    m = txt.match(/Date\s*:?\s*(\d{2})-(\d{2})-(\d{4})/); if(m) ing.date = m[3] + '-' + m[2] + '-' + m[1];
+    const tots = [...txt.matchAll(/Total\s*€?\s*([\d.]+,\d{2})/g)];
+    if(tots.length) ing.total = tktCents(tots[tots.length - 1][1].replace(/\./g, ''));
+    else { m = file.name.match(/(\d+)_(\d{2})\.pdf$/i); if(m) ing.total = parseInt(m[1], 10) * 100 + parseInt(m[2], 10); }
+    tkt.ing = ing;
+    if(ing.ref) fctEl('tkt-ingref').value = ing.ref;
+    if(ing.date) fctEl('tkt-vdate').value = ing.date;
+    msg.textContent = '✅ Reçu ING : ' + (ing.ref || 'référence non lue (à saisir)') + (ing.date ? ' · ' + fctFrDate(ing.date) : '') + (ing.total != null ? ' · ' + fctMoney(ing.total) : '');
+  }catch(e){ msg.textContent = '⚠️ Lecture impossible : ' + e.message; }
+  window.tktRender();
+};
 
 /* Relit la vente dans la caisse et remplit la ligne (date, montant, type de paiement) */
 async function tktFill(row){
@@ -3343,7 +3390,7 @@ window.tktRefChange = async function(i, v){
   await tktFill(r); window.tktRender();
 };
 window.tktReset = function(){
-  tkt.rows = []; tkt.labelManual = false; fctEl('tkt-label').value = ''; fctEl('tkt-vdate').value = fctToday();
+  tkt.rows = []; tkt.ing = null; tkt.labelManual = false; fctEl('tkt-label').value = ''; fctEl('tkt-vdate').value = fctToday(); fctEl('tkt-ingref').value = ''; fctEl('tkt-ing-msg').textContent = '';
   fctEl('tkt-msg').textContent = ''; fctEl('tkt-gen-msg').textContent = '';
   window.tktRender();
 };
@@ -3361,11 +3408,19 @@ window.tktTotals = function(){
   const byM = {}; c.rows.forEach(x => { byM[x.r.method] = (byM[x.r.method] || 0) + x.ttc; });
   const detail = Object.keys(byM).map(m => (TKT_METHODS[m] || 'Type à choisir') + ' ' + fctMoney(byM[m])).join(' · ');
   fctEl('tkt-total').innerHTML = `<strong>${c.rows.length} ticket(s) · Total TVAC ${fctMoney(c.totalTtc)}</strong>` +
-    `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">HTVA ${fctMoney(c.totalHt)} · TVA ${TKT_RATE} % ${fctMoney(c.tva)}${detail ? ' · ' + detail : ''}</div>`;
+    `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">HTVA ${fctMoney(c.totalHt)} · TVA ${TKT_RATE} % ${fctMoney(c.tva)}${detail ? ' · ' + detail : ''}</div>` + tktIngCheck(c);
 };
+/* Compare le total du reçu ING et celui des tickets par carte */
+function tktIngCheck(c){
+  if(!tkt.ing || tkt.ing.total == null) return '';
+  const card = c.rows.filter(x => x.r.method === 'carte').reduce((a, x) => a + x.ttc, 0);
+  return card === tkt.ing.total
+    ? `<div style="font-size:12.5px;color:var(--green);margin-top:6px">✅ Correspond au reçu ING (${fctMoney(tkt.ing.total)})</div>`
+    : `<div style="font-size:12.5px;color:var(--red);margin-top:6px">⚠️ Écart : reçu ING ${fctMoney(tkt.ing.total)} · tickets par carte ${fctMoney(card)}</div>`;
+}
 
 /* Pages à joindre : PDF rendus en JPEG (léger), images normalisées */
-async function tktAttachmentPages(r){
+async function tktAttachmentPages(r, scale, maxPages){
   const pages = [];
   if(r.kind === 'image'){
     const jpg = await ndfNormalizeImage(r.dataUrl);
@@ -3373,9 +3428,9 @@ async function tktAttachmentPages(r){
   } else if(typeof pdfjsLib !== 'undefined'){
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(r.buffer.slice(0)) }).promise;
-    for(let i = 1; i <= Math.min(pdf.numPages, 5); i++){
+    for(let i = 1; i <= Math.min(pdf.numPages, maxPages || 5); i++){
       const page = await pdf.getPage(i);
-      const vp = page.getViewport({ scale: 3 });
+      const vp = page.getViewport({ scale: scale || 3 });
       const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
       pages.push({ dataUrl: c.toDataURL('image/jpeg', 0.85) });
@@ -3402,7 +3457,8 @@ window.tktGenerate = async function(){
     const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
     const money = c => (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' EUR';
     const label = fctEl('tkt-label').value.trim() || tktLabelDefault();
-    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ING du ' + fctFrDate(fctEl('tkt-vdate').value) : '';
+    const iref = fctEl('tkt-ingref').value.trim();
+    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ING du ' + fctFrDate(fctEl('tkt-vdate').value) + (iref ? '  ·  Réf. ' + iref : '') : '';
     const today = fctToday();
     const c = tktCompute();
 
@@ -3435,16 +3491,32 @@ window.tktGenerate = async function(){
     if(ty > PH - 20){ doc.addPage(); ty = 20; }
     doc.text('Ventes au comptoir (particuliers) : les tickets de caisse correspondants sont joints en annexe.', 14, ty);
 
-    // Annexes : un ticket par page, taille proche de l'original
-    for(let i = 0; i < c.rows.length; i++){
-      const r = c.rows[i].r;
-      msg.textContent = 'Annexes… (' + (i + 1) + '/' + c.rows.length + ')';
+    // Annexes : reçu ING (pleine page) puis un ticket par page, taille proche de l'original
+    const total = c.rows.length + (tkt.ing ? 1 : 0); let num = 0;
+    if(tkt.ing){
+      num++; msg.textContent = 'Annexe reçu ING…';
       let pages = [];
-      try{ pages = await tktAttachmentPages(r); }catch(e){ console.warn('Annexe non intégrée :', r.name, e); }
+      try{ pages = await tktAttachmentPages({ kind:'pdf', buffer: tkt.ing.buffer }, 2.2, 3); }catch(e){ console.warn('Reçu ING non intégré', e); }
       pages.forEach((pg, k) => {
         doc.addPage();
         doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...ent.c1);
-        doc.text(`Annexe ${i + 1}/${c.rows.length} : ticket ${r.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
+        doc.text(`Annexe ${num}/${total} : reçu ING ${iref || tkt.ing.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
+        try{
+          const p = doc.getImageProperties(pg.dataUrl);
+          const s = Math.min((PW - 28) / p.width, (PH - 30) / p.height);
+          doc.addImage(pg.dataUrl, 'JPEG', (PW - p.width * s) / 2, 18, p.width * s, p.height * s);
+        }catch(e){}
+      });
+    }
+    for(let i = 0; i < c.rows.length; i++){
+      const r = c.rows[i].r; num++;
+      msg.textContent = 'Annexes… (' + (i + 1) + '/' + c.rows.length + ')';
+      let pages = [];
+      try{ pages = await tktAttachmentPages(r, 3, 5); }catch(e){ console.warn('Annexe non intégrée :', r.name, e); }
+      pages.forEach((pg, k) => {
+        doc.addPage();
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...ent.c1);
+        doc.text(`Annexe ${num}/${total} : ticket ${r.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
         try{
           const p = doc.getImageProperties(pg.dataUrl);
           const s = Math.min(110 / p.width, (PH - 30) / p.height);
