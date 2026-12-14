@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.29</div>
+    <div class="build-tag">Build 7.30</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.29</div>
+    <div class="brand-sub">Espace Admin · Build 7.30</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.29</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.30</div>
     </div>
   </div>
 
@@ -732,6 +732,10 @@
           <label>Reçu ING du versement (PDF, pour les paiements par carte) — lit la date, la référence CLEARING et le total</label>
           <input type="file" id="tkt-ing-file" accept=".pdf,application/pdf" onchange="window.tktLoadIng(event)">
         </div>
+        <div class="form-group" style="margin-top:10px">
+          <label>ou Relevé de versements SumUp (PDF) — à la place du reçu ING, jamais les deux dans le même document</label>
+          <input type="file" id="tkt-sumup-file" accept=".pdf,application/pdf" onchange="window.tktLoadIng(event,'sumup')">
+        </div>
         <div id="tkt-ing-msg" style="font-size:12.5px;color:var(--muted)"></div>
       </div>
 
@@ -748,11 +752,11 @@
           <input type="text" id="tkt-label" class="form-input" oninput="window.tktLabelEdited()">
         </div>
         <div class="form-group">
-          <label>Date du versement ING (paiements par carte)</label>
+          <label>Date du versement (ING ou SumUp, paiements par carte)</label>
           <input type="date" id="tkt-vdate" class="form-input" onchange="window.tktRender()">
         </div>
         <div class="form-group">
-          <label>Référence ING (ex. CLEARING-202610698833)</label>
+          <label>Référence du versement (ex. CLEARING-202610698833 ou SUMUP-PID1402114)</label>
           <input type="text" id="tkt-ingref" class="form-input" oninput="window.tktRender()">
         </div>
         <button class="btn btn-primary" id="tkt-btn-generate" onclick="window.tktGenerate()">📥 Générer le PDF</button>
@@ -3277,24 +3281,36 @@ async function tktPdfText(buffer){
   }
   return txt.replace(/\s+/g, ' ');
 }
-window.tktLoadIng = async function(ev){
+window.tktProv = function(){ return tkt.ing && tkt.ing.kind === 'sumup' ? 'SumUp' : 'ING'; };
+window.tktLoadIng = async function(ev, kind){
+  kind = kind === 'sumup' ? 'sumup' : 'ing'; const prov = kind === 'sumup' ? 'SumUp' : 'ING';
   const file = ev.target.files[0]; ev.target.value = '';
   if(!file) return;
-  const msg = fctEl('tkt-ing-msg'); msg.textContent = 'Lecture du reçu ING…';
+  const msg = fctEl('tkt-ing-msg'); msg.textContent = 'Lecture du reçu ' + prov + '…';
   try{
     const buffer = await ndfReadAs(file, 'buffer');
     let txt = ''; try{ txt = await tktPdfText(buffer); }catch(e){ console.warn('Texte du reçu ING illisible', e); }
-    const ing = { name: file.name, buffer, ref: '', date: '', total: null };
-    let m = (txt + ' ' + file.name).match(/CLEARING[-\s]?(\d{6,})/i); if(m) ing.ref = 'CLEARING-' + m[1];
-    m = txt.match(/Date\s*:?\s*(\d{2})-(\d{2})-(\d{4})/); if(m) ing.date = m[3] + '-' + m[2] + '-' + m[1];
-    const tots = [...txt.matchAll(/Total\s*€?\s*([\d.]+,\d{2})/g)];
-    if(tots.length) ing.total = tktCents(tots[tots.length - 1][1].replace(/\./g, ''));
-    else { m = file.name.match(/(\d+)_(\d{2})\.pdf$/i); if(m) ing.total = parseInt(m[1], 10) * 100 + parseInt(m[2], 10); }
+    const ing = { kind, name: file.name, buffer, ref: '', date: '', total: null, fees: 0, gross: null };
+    let m;
+    if(kind === 'sumup'){
+      const amt = v => Math.round(parseFloat(String(v).replace(/,/g, '')) * 100);
+      m = (txt + ' ' + file.name).match(/PID\s*(\d{5,})/i); if(m) ing.ref = 'SUMUP-PID' + m[1];
+      m = txt.match(/P[ée]riode\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/); if(m) ing.date = m[3] + '-' + m[2] + '-' + m[1];
+      m = txt.match(/Total\s*€\s*([\d.,]+)\s*-\s*€\s*([\d.,]+)\s*=\s*€\s*([\d.,]+)/);
+      if(m){ ing.gross = amt(m[1]); ing.fees = amt(m[2]); ing.total = amt(m[3]); }
+      else { m = txt.match(/Montant versé[^€]*€\s*([\d.,]+)/); if(m) ing.total = amt(m[1]); }
+    } else {
+      m = (txt + ' ' + file.name).match(/CLEARING[-\s]?(\d{6,})/i); if(m) ing.ref = 'CLEARING-' + m[1];
+      m = txt.match(/Date\s*:?\s*(\d{2})-(\d{2})-(\d{4})/); if(m) ing.date = m[3] + '-' + m[2] + '-' + m[1];
+      const tots = [...txt.matchAll(/Total\s*€?\s*([\d.]+,\d{2})/g)];
+      if(tots.length) ing.total = tktCents(tots[tots.length - 1][1].replace(/\./g, ''));
+      else { m = file.name.match(/(\d+)_(\d{2})\.pdf$/i); if(m) ing.total = parseInt(m[1], 10) * 100 + parseInt(m[2], 10); }
+    }
     tkt.ing = ing;
     if(ing.ref) fctEl('tkt-ingref').value = ing.ref;
     if(ing.date) fctEl('tkt-vdate').value = ing.date;
-    msg.textContent = '✅ Reçu ING : ' + (ing.ref || 'référence non lue (à saisir)') + (ing.date ? ' · ' + fctFrDate(ing.date) : '') + (ing.total != null ? ' · ' + fctMoney(ing.total) : '');
-  }catch(e){ msg.textContent = '⚠️ Lecture impossible : ' + e.message; }
+    msg.textContent = '✅ ' + (kind === 'sumup' ? 'Relevé SumUp' : 'Reçu ING') + ' : ' + (ing.ref || 'référence non lue (à saisir)') + (ing.date ? ' · ' + fctFrDate(ing.date) : '') + (ing.total != null ? ' · ' + fctMoney(ing.total) : '');
+  }catch(e){ msg.textContent = '⚠️ Lecture impossible (' + prov + ') : ' + e.message; }
   window.tktRender();
 };
 
@@ -3414,9 +3430,10 @@ window.tktTotals = function(){
 function tktIngCheck(c){
   if(!tkt.ing || tkt.ing.total == null) return '';
   const card = c.rows.filter(x => x.r.method === 'carte').reduce((a, x) => a + x.ttc, 0);
-  return card === tkt.ing.total
-    ? `<div style="font-size:12.5px;color:var(--green);margin-top:6px">✅ Correspond au reçu ING (${fctMoney(tkt.ing.total)})</div>`
-    : `<div style="font-size:12.5px;color:var(--red);margin-top:6px">⚠️ Écart : reçu ING ${fctMoney(tkt.ing.total)} · tickets par carte ${fctMoney(card)}</div>`;
+  const P = tktProv(), t = tkt.ing.total, fees = tkt.ing.fees || 0;
+  if(card === t) return `<div style="font-size:12.5px;color:var(--green);margin-top:6px">✅ Correspond au ${P === 'SumUp' ? 'relevé SumUp' : 'reçu ING'} (${fctMoney(t)})</div>`;
+  if(fees > 0 && card === tkt.ing.gross) return `<div style="font-size:12.5px;color:var(--green);margin-top:6px">✅ Correspond au brut ${P} (${fctMoney(card)}) · frais ${fctMoney(fees)} · versé ${fctMoney(t)}</div>`;
+  return `<div style="font-size:12.5px;color:var(--red);margin-top:6px">⚠️ Écart : ${P === 'SumUp' ? 'relevé SumUp' : 'reçu ING'} ${fctMoney(t)} · tickets par carte ${fctMoney(card)}</div>`;
 }
 
 /* Pages à joindre : PDF rendus en JPEG (léger), images normalisées */
@@ -3458,7 +3475,7 @@ window.tktGenerate = async function(){
     const money = c => (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' EUR';
     const label = fctEl('tkt-label').value.trim() || tktLabelDefault();
     const iref = fctEl('tkt-ingref').value.trim();
-    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ING du ' + fctFrDate(fctEl('tkt-vdate').value) + (iref ? '  ·  Réf. ' + iref : '') : '';
+    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ' + tktProv() + ' du ' + fctFrDate(fctEl('tkt-vdate').value) + (iref ? '  ·  Réf. ' + iref : '') : '';
     const today = fctToday();
     const c = tktCompute();
 
@@ -3494,13 +3511,13 @@ window.tktGenerate = async function(){
     // Annexes : reçu ING (pleine page) puis un ticket par page, taille proche de l'original
     const total = c.rows.length + (tkt.ing ? 1 : 0); let num = 0;
     if(tkt.ing){
-      num++; msg.textContent = 'Annexe reçu ING…';
+      num++; msg.textContent = 'Annexe ' + tktProv() + '…';
       let pages = [];
-      try{ pages = await tktAttachmentPages({ kind:'pdf', buffer: tkt.ing.buffer }, 2.2, 3); }catch(e){ console.warn('Reçu ING non intégré', e); }
+      try{ pages = await tktAttachmentPages({ kind:'pdf', buffer: tkt.ing.buffer }, 2.2, 3); }catch(e){ console.warn('Reçu non intégré', e); }
       pages.forEach((pg, k) => {
         doc.addPage();
         doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...ent.c1);
-        doc.text(`Annexe ${num}/${total} : reçu ING ${iref || tkt.ing.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
+        doc.text(`Annexe ${num}/${total} : ${tkt.ing.kind === 'sumup' ? 'relevé SumUp' : 'reçu ING'} ${iref || tkt.ing.ref}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
         try{
           const p = doc.getImageProperties(pg.dataUrl);
           const s = Math.min((PW - 28) / p.width, (PH - 30) / p.height);
