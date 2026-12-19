@@ -390,7 +390,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.30</div>
+    <div class="sub">Caisse · Build 7.31</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -402,7 +402,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.30</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.31</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -1962,7 +1962,8 @@ function renderProdGrid(){
     const b = document.createElement('button'); b.className = 'prod-btn' + (p.photo ? ' has-photo' : '') + (favEdit ? ' fav-manage' : '');
     b.style.cssText = `width:100%;background:${col.bg};border-color:${col.bd}`;
     const rupt = outOfStock ? '<span style="color:var(--red);font-size:10px;font-weight:700">RUPTURE</span>' : '';
-    const nameHtml = `<span class="n">${esc(p.name)}</span><span class="p">${p.price?euro(p.price):'Libre'}</span>${rupt}`;
+    const promoTag = (p.promo && p.promo.value>0 && p.price) ? `<span style="color:var(--red);font-size:11px;font-weight:700">🏷 Promo ${p.promo.type==='euro' ? '−'+euro(p.promo.value) : '−'+p.promo.value+' %'}</span>` : '';
+    const nameHtml = `<span class="n">${esc(p.name)}</span><span class="p">${p.price?euro(p.price):'Libre'}</span>${promoTag}${rupt}`;
     b.innerHTML = p.photo
       ? `<img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()"><span class="tx">${nameHtml}</span>`
       : nameHtml;
@@ -1970,7 +1971,7 @@ function renderProdGrid(){
       if(favEdit){ toggleFav(p); return; }
       if(!p.price){ addFreeItem(p.name); return; }
       if(p.variants && p.variants.length){ window.openVariantPicker(p); }
-      else addToCart(p.name, p.price, p.name);
+      else addToCart(p.name, p.price, p.name, null, p.promo);
     };
     wrap.appendChild(b);
     if(favEdit){
@@ -2055,9 +2056,14 @@ window.closeArticleInfo = function(){ document.getElementById('article-info-over
 
 
 /* ============ PANIER ============ */
-function addToCart(name,price,baseName,variant){
-  const line = cart.find(l=>l.name===name && l.price===price && !l.disc);
-  if(line) line.qty++; else cart.push({name,price,qty:1,baseName:baseName||name,variant:variant||null});
+function addToCart(name,price,baseName,variant,promo){
+  const line = cart.find(l=>l.name===name && l.price===price && (promo ? (l.disc && l.disc.promo) : !l.disc));
+  if(line) line.qty++;
+  else {
+    const nl = {name,price,qty:1,baseName:baseName||name,variant:variant||null};
+    if(promo && promo.value>0) nl.disc = {type:promo.type, value:promo.value, motif:'Promo', promo:true}; // promo article : remise par ligne automatique
+    cart.push(nl);
+  }
   renderCart();
 }
 /* Ouvre le choix de déclinaison (ex: senteurs, tailles) pour un article */
@@ -2077,7 +2083,7 @@ window.openVariantPicker = function(p){
     const thumb = vPhoto ? `<img src="${vPhoto}" style="width:36px;height:36px;object-fit:cover;border-radius:8px;flex-shrink:0">` : '';
     btn.innerHTML = `${thumb}<span style="flex:1">${esc(vName)}${outOfStock?' <span style="color:var(--red);font-size:11px;font-weight:700">(RUPTURE)</span>':''}</span><b>${euro(vPrice)}</b>`;
     btn.onclick = ()=>{
-      addToCart(`${p.name} (${vName})`, vPrice, p.name, vName);
+      addToCart(`${p.name} (${vName})`, vPrice, p.name, vName, p.promo);
       closeVariantPicker();
     };
     box.appendChild(btn);
@@ -2105,7 +2111,7 @@ function lineGross(l){ return l.price*l.qty; }
 function lineDiscAmount(l){
   if(!l.disc) return 0;
   const g = lineGross(l);
-  if(l.disc.type==='euro') return Math.round(Math.min(l.disc.value, g)*100)/100;
+  if(l.disc.type==='euro') return Math.round(Math.min(l.disc.promo ? l.disc.value*l.qty : l.disc.value, g)*100)/100; // promo en € = par article
   return Math.round(g * l.disc.value / 100 * 100) / 100;
 }
 function lineNet(l){ return Math.round((lineGross(l) - lineDiscAmount(l))*100)/100; }
@@ -2183,7 +2189,7 @@ window.openLineDisc = function(i){
   document.getElementById('ld-item').textContent = `${l.name} · ${l.qty} × ${euro(l.price)}`;
   setLineDiscType(l.disc ? l.disc.type : 'percent');
   document.getElementById('ld-val').value = l.disc ? String(l.disc.value) : '';
-  document.getElementById('ld-motif').value = l.disc ? (l.disc.motif||'') : '';
+  document.getElementById('ld-motif').value = (l.disc && !l.disc.promo) ? (l.disc.motif||'') : '';
   document.getElementById('ld-remove').style.display = l.disc ? 'block' : 'none';
   updateLineDiscPreview();
   document.getElementById('linedisc-overlay').classList.remove('hidden');
@@ -2657,7 +2663,7 @@ async function finalizeSale(){
     time: nowTime(), date: pastSale ? pastSale.date : state.day, marche: pastSale ? pastSale.marche : (state.marche || ''),
     items: cart.map(l=>{
       const it = {name:l.name,price:l.price,qty:l.qty,baseName:l.baseName||l.name,variant:l.variant||null};
-      if(l.disc && lineDiscAmount(l)>0) it.disc = {type:l.disc.type, value:l.disc.value, motif:l.disc.motif||'', amount:lineDiscAmount(l)};
+      if(l.disc && lineDiscAmount(l)>0) it.disc = {type:l.disc.type, value:(l.disc.promo && l.disc.type==='euro') ? Math.round(l.disc.value*l.qty*100)/100 : l.disc.value, motif:l.disc.motif||'', amount:lineDiscAmount(l)};
       const rev = asblUnitFor(l);
       if(rev>0) it.reversement = rev; // figé au moment de la vente (virement mensuel L'Assiette des 4 pattes)
       return it;

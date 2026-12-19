@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.30</div>
+    <div class="build-tag">Build 7.31</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.30</div>
+    <div class="brand-sub">Espace Admin · Build 7.31</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.30</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.31</div>
     </div>
   </div>
 
@@ -294,7 +294,7 @@
           </div>
           <div class="form-group">
             <label>Prix TVAC (laisse vide pour prix libre)</label>
-            <input type="number" step="0.01" id="article-prix" placeholder="Ex. 12.00">
+            <input type="number" step="0.01" id="article-prix" placeholder="Ex. 12.00" oninput="window.updatePromoHint()">
           </div>
         </div>
         <div class="form-row">
@@ -322,6 +322,24 @@
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="article-fav" style="width:auto">
           <label style="margin:0">⭐ Favori en caisse (onglet « Favoris »)</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="article-promo" onchange="window.togglePromoFields()" style="width:auto">
+          <label style="margin:0">🏷️ Promo en caisse (active tant que la case est cochée — la boutique garde le prix officiel)</label>
+        </div>
+        <div class="form-row" id="article-promo-row" style="display:none">
+          <div class="form-group">
+            <label>Type de remise</label>
+            <select id="article-promo-type" onchange="window.updatePromoHint()">
+              <option value="percent">En pourcentage (%)</option>
+              <option value="euro">En euros (€ par article)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valeur de la promo</label>
+            <input type="number" step="0.01" min="0" id="article-promo-val" placeholder="Ex. 10" oninput="window.updatePromoHint()">
+            <p id="article-promo-hint" style="font-size:12px;color:#888;margin-top:6px"></p>
+          </div>
         </div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" style="width:auto">
@@ -1215,6 +1233,21 @@ async function readVariantRows(articleId){
   return list;
 }
 
+window.togglePromoFields = function(){
+  document.getElementById('article-promo-row').style.display = document.getElementById('article-promo').checked ? '' : 'none';
+  window.updatePromoHint();
+};
+/* Aperçu du prix promo (prix général de l'article) */
+window.updatePromoHint = function(){
+  const h = document.getElementById('article-promo-hint'); if(!h) return;
+  const type = document.getElementById('article-promo-type').value;
+  const v = parseFloat(document.getElementById('article-promo-val').value);
+  const p = parseFloat(document.getElementById('article-prix').value);
+  if(!(v>0) || !(p>0)){ h.textContent = ''; return; }
+  const d = type==='euro' ? Math.min(v, p) : Math.round(p*v)/100;
+  h.textContent = `Prix en promo : ${(Math.max(p-d,0)).toFixed(2).replace('.',',')} € au lieu de ${p.toFixed(2).replace('.',',')} €`;
+};
+
 window.toggleStockField = function(){
   const checked = document.getElementById('article-track-stock').checked;
   document.getElementById('article-stock-row').style.display = checked ? '' : 'none';
@@ -1246,6 +1279,10 @@ window.resetArticleForm = function(){
   document.getElementById('article-reversement').value = '';
   document.getElementById('article-online').checked = false;
   document.getElementById('article-fav').checked = false;
+  document.getElementById('article-promo').checked = false;
+  document.getElementById('article-promo-type').value = 'percent';
+  document.getElementById('article-promo-val').value = '';
+  window.togglePromoFields();
   document.getElementById('article-track-stock').checked = false;
   document.getElementById('article-stock').value = '';
   document.getElementById('article-stock-row').style.display = 'none';
@@ -1297,6 +1334,19 @@ window.saveArticle = async function(){
   }
   const stockVal = parseInt(document.getElementById('article-stock').value, 10);
 
+  let promo = null;
+  if(document.getElementById('article-promo').checked){
+    const pType = document.getElementById('article-promo-type').value;
+    const pVal = parseFloat(document.getElementById('article-promo-val').value);
+    const pPrice = parseFloat(document.getElementById('article-prix').value);
+    if(!(pVal>0) || (pType==='percent' && pVal>=100) || (pType==='euro' && pPrice>0 && pVal>=pPrice)){
+      alert('Promo : valeur invalide (pourcentage entre 0 et 100, ou montant inférieur au prix).');
+      status.textContent = '';
+      return;
+    }
+    promo = { type: pType, value: pVal };
+  }
+
   const item = {
     id,
     name: nom,
@@ -1312,6 +1362,7 @@ window.saveArticle = async function(){
     trackStock,
     stock: (trackStock && variants.length===0) ? (isNaN(stockVal) ? (existing.stock||0) : stockVal) : null,
   };
+  if(promo) item.promo = promo; // champ absent si pas de promo (Firestore refuse undefined)
   if(document.getElementById('article-fav').checked) item.fav = true; // champ absent si pas favori (Firestore refuse undefined)
 
   const idx = articlesCache.items.findIndex(it=>it.id===id);
@@ -1347,6 +1398,10 @@ window.editArticle = function(id){
   document.getElementById('article-reversement').value = it.reversement!=null ? it.reversement : '';
   document.getElementById('article-online').checked = !!it.online;
   document.getElementById('article-fav').checked = !!it.fav;
+  document.getElementById('article-promo').checked = !!it.promo;
+  document.getElementById('article-promo-type').value = (it.promo && it.promo.type) || 'percent';
+  document.getElementById('article-promo-val').value = it.promo ? it.promo.value : '';
+  window.togglePromoFields();
   document.getElementById('article-track-stock').checked = !!it.trackStock;
   document.getElementById('article-stock').value = (it.trackStock && it.stock!=null) ? it.stock : '';
   document.getElementById('article-stock-row').style.display = it.trackStock ? '' : 'none';
@@ -1528,6 +1583,7 @@ function renderArticlesList(){
         ${it.category ? `<span class="badge" style="background:var(--violet-wash);color:var(--violet)">${it.category}</span>` : ''}
         ${it.online ? `<span class="badge" style="background:#e6f4ea;color:#2e9e6b">🌐 En ligne</span>` : `<span class="badge" style="background:#eee;color:#888">Masqué</span>`}
         ${it.fav ? `<span class="badge" style="background:#fff4d6;color:#8a6a1f">⭐ Favori</span>` : ''}
+        ${it.promo ? `<span class="badge" style="background:#fde7e7;color:#b3261e">🏷️ Promo ${it.promo.type==='euro' ? '−'+Number(it.promo.value).toFixed(2).replace('.',',')+' €' : '−'+it.promo.value+' %'}</span>` : ''}
         <div class="nom">${it.name}</div>
         <div class="meta">${prixTxt}${it.fournisseur ? ' · 🏭 '+it.fournisseur : ''}${it.ean ? ' · '+it.ean : ''}${(!hasVariants && it.reversement>0) ? ' · 🐾 '+it.reversement.toFixed(2).replace('.',',')+' € reversés' : ''}${stockTxt}</div>
         ${variantsTxt}
