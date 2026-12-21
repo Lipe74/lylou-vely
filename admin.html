@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.31</div>
+    <div class="build-tag">Build 7.32</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.31</div>
+    <div class="brand-sub">Espace Admin · Build 7.32</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.31</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.32</div>
     </div>
   </div>
 
@@ -2260,6 +2260,91 @@ function ndfParseInvoice(lines){
 }
 /* ==== NDF-LECTURE-FIN ==== */
 
+/* ==== OCR : tickets photographiés ou scannés (image sans texte) — Tesseract chargé à la demande ==== */
+function ndfLoadScript(src){
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('chargement de la reconnaissance de texte impossible (connexion ?)')); document.head.appendChild(el); });
+}
+async function ndfOcrText(source){
+  if(typeof Tesseract === 'undefined') await ndfLoadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const worker = await Tesseract.createWorker('fra');
+  try{ return (await worker.recognize(source)).data.text; } finally { await worker.terminate(); }
+}
+/* Image mise à une largeur d'environ 1400 px (assez fine pour un ticket thermique) */
+function ndfOcrCanvasFromImage(dataUrl){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.max(0.5, Math.min(3, 1400 / img.naturalWidth));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c);
+    };
+    img.onerror = () => reject(new Error('image illisible'));
+    img.src = dataUrl;
+  });
+}
+async function ndfOcrCanvasFromPdf(buffer){
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)) }).promise;
+  const page = await pdf.getPage(1);
+  const base = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: Math.max(1, Math.min(3, 1400 / base.width)) });
+  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return c;
+}
+/* Ticket de caisse (texte OCR) : complète l'analyse avec fournisseur, adresse, montant payé, mode de paiement, n° de ticket */
+function ndfParseTicket(lines, out){
+  const L = lines.map(l => String(l).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const tc = t => t.toLowerCase().replace(/(^|[\s'\-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  const f = L.slice(0, 8).find(l => /^[A-ZÀ-Ý][A-ZÀ-Ý0-9 '&.\-]{3,}$/.test(l) && !/TICKET|CAISSE|TVA|TEL|WWW|FACTURE|RE[CÇ]U/.test(l));
+  if(f && !out.fournisseur) out.fournisseur = tc(f);
+  const am = L.map(l => l.match(/^(.*?\b(?:rue|route|avenue|av\.|chauss[ée]e|place|chemin|boulevard|bd|quai|impasse|all[ée]e|square)\b.*?)[,\s]+(\d{4})\s+([A-Za-zÀ-ÿ' \-]{2,})$/i)).find(Boolean);
+  if(am && !out.adresse) out.adresse = am[1].trim() + ', ' + am[2] + ' ' + tc(am[3].trim());
+  /* Montant : ligne de paiement (carte, espèces…), contrôlé par le récapitulatif TVA (HT + TVA) */
+  let pay = null, alt = null, ttc = null;
+  for(const l of L){
+    if(pay === null && !/fid[ée]lit[ée]/i.test(l)){
+      const m = l.match(/\b(?:carte|cb|bancontact|visa|maestro|mastercard|esp[eè]ces|cash|pay\w{3,})\b[^\d]{0,25}(\d{1,4}[.,]\d{2})/i);
+      if(m) pay = num(m[1]);
+    }
+    const t = l.match(/^(?:total|tutal|tota1)\s+(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s+(\d+[.,]\d{2})/i);
+    if(t){ alt = Math.round((num(t[1]) + num(t[2])) * 100) / 100; ttc = num(t[3]); }
+  }
+  const montant = pay !== null ? pay : (alt !== null ? alt : ttc);
+  if(montant !== null && !isNaN(montant)) out.montant = montant;
+  if(pay !== null && alt !== null && Math.abs(pay - alt) > 0.005) out.warn = 'le montant payé ne correspond pas au total HT + TVA du ticket';
+  const all = L.join(' ');
+  if(/esp[eè]ces|\bcash\b|liquide/i.test(all)) out.paiement = 'Liquide / Cash';
+  else if(/visa|mastercard/i.test(all)) out.paiement = 'Visa';
+  else if(/carte|bancontact|maestro|pay\w*ment|payenent/i.test(all)) out.paiement = 'Bancontact';
+  /* Pas de n° de ticket (un chiffre mal lu fausserait la référence) ni d'acheteur déduit (la carte de fidélité n'indique pas qui achète) */
+  delete out.numero; delete out.acheteur;
+  return out;
+}
+/* Lit un ticket image (ou PDF scanné) par OCR et pré-remplit le formulaire */
+window.ndfReadOcr = async function(i, overwrite){
+  const d = ndfFiles[i];
+  if(!d || (d.type !== 'image' && d.type !== 'pdf')) return;
+  d.status = '<span style="color:var(--muted);font-size:12px">Lecture du ticket (OCR) en cours… la première fois, quelques secondes de chargement</span>';
+  ndfRenderFiles();
+  const btn = ` <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;margin-left:6px" onclick="window.ndfReadPdf(${i},true)">🔍 Relire et remplacer</button>`;
+  try{
+    const canvas = d.type === 'image' ? await ndfOcrCanvasFromImage(d.dataUrl) : await ndfOcrCanvasFromPdf(d.buffer);
+    const lines = (await ndfOcrText(canvas)).split('\n');
+    const parsed = ndfParseTicket(lines, ndfParseInvoice(lines));
+    const found = ndfApplyParsed(parsed, !!overwrite);
+    d.status = found.length
+      ? `<span style="color:var(--green);font-size:12px">✓ Lu par OCR : ${found.join(', ')} — vérifie surtout le montant et le n° de TVA avant de générer</span>${parsed.warn ? ` <span style="color:var(--red);font-size:12px">⚠️ ${ndfEsc(parsed.warn)}</span>` : ''}${btn}`
+      : `<span style="color:var(--muted);font-size:12px">Rien de nouveau à remplir (champs déjà remplis ou ticket illisible)</span>${btn}`;
+  }catch(err){
+    d.status = `<span style="color:var(--red);font-size:12px">⚠️ Lecture OCR impossible : ${ndfEsc(err.message || err)} — remplis les champs à la main</span>${btn}`;
+  }
+  ndfRenderFiles();
+};
+
 /* Lignes de texte d'un PDF (regroupées par position verticale) — 3 premières pages */
 async function ndfPdfLines(buffer){
   if(typeof pdfjsLib === 'undefined') throw new Error('PDF.js non chargé');
@@ -2297,6 +2382,10 @@ function ndfApplyParsed(p, overwrite){
   set('ndf-montant', p.montant !== undefined ? p.montant.toFixed(2) : '', 'Montant');
   set('ndf-description', p.description, 'Description');
   set('ndf-reference', (p.numero && p.numero.length <= 24) ? p.numero : '', 'N° facture');
+  if(p.paiement && !ndfIsDon()){
+    const rad = [...document.querySelectorAll('input[name="ndf-paiement"]')].find(r => r.value === p.paiement);
+    if(rad && !rad.checked){ rad.checked = true; window.ndfPayStyle(); found.push('Paiement'); }
+  }
   const ach = document.getElementById('ndf-acheteur');
   if(p.acheteur && ach && !ndfIsDon() && NDF_ENT[p.acheteur] && ach.value !== p.acheteur){
     ach.value = p.acheteur; window.ndfAcheteurChange(); found.push('Acheteur');
@@ -2308,11 +2397,13 @@ function ndfApplyParsed(p, overwrite){
 /* Lit un PDF joint (texte) et pré-remplit les champs ; overwrite = true depuis le bouton « Relire » */
 window.ndfReadPdf = async function(i, overwrite){
   const d = ndfFiles[i];
+  if(d && d.type === 'image') return window.ndfReadOcr(i, overwrite);
   if(!d || d.type !== 'pdf') return;
   d.status = '<span style="color:var(--muted);font-size:12px">Lecture en cours…</span>';
   ndfRenderFiles();
   try{
     const lines = await ndfPdfLines(d.buffer);
+    if(lines.join('').replace(/\s/g, '').length < 40) return window.ndfReadOcr(i, overwrite); // PDF = simple photo, sans texte : OCR
     const found = ndfApplyParsed(ndfParseInvoice(lines), !!overwrite);
     const btn = ` <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;margin-left:6px" onclick="window.ndfReadPdf(${i},true)">🔍 Relire et remplacer</button>`;
     d.status = found.length
@@ -2331,7 +2422,7 @@ function ndfRenderFiles(){
   box.style.display = 'block';
   box.innerHTML = ndfFiles.map((d, i) => {
     let body = '';
-    if(d.type === 'image') body = `<img src="${d.dataUrl}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--line);margin-top:8px">`;
+    if(d.type === 'image') body = `<img src="${d.dataUrl}" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--line);margin-top:8px"><div style="margin-top:6px">${d.status || ''}</div>`;
     else if(d.type === 'pdf') body = `<div style="margin-top:6px">${d.status || ''}</div>`;
     else if(d.type === 'csv'){
       body = '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px">' +
@@ -2368,8 +2459,10 @@ window.ndfLoadFile = async function(event) {
     const ext = file.name.split('.').pop().toLowerCase();
     try{
       if(['jpg','jpeg','png','gif','webp','bmp'].includes(ext)){
-        ndfFiles.push({ type:'image', dataUrl: await ndfReadAs(file, 'url'), name: file.name });
+        const idx = ndfFiles.push({ type:'image', dataUrl: await ndfReadAs(file, 'url'), name: file.name }) - 1;
         document.getElementById('ndf-typej').value = 'avec';
+        ndfRenderFiles();
+        await window.ndfReadOcr(idx, false);
       } else if(ext === 'pdf'){
         const idx = ndfFiles.push({ type:'pdf', name: file.name, buffer: await ndfReadAs(file, 'buffer') }) - 1;
         document.getElementById('ndf-typej').value = 'avec';
