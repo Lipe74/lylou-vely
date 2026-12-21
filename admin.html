@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.32</div>
+    <div class="build-tag">Build 7.33</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.32</div>
+    <div class="brand-sub">Espace Admin · Build 7.33</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.32</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.33</div>
     </div>
   </div>
 
@@ -535,6 +535,7 @@
             <option value="transfert">🔁 Transfert de comptes</option>
             <option value="don">🐾 Don à l'ASBL</option>
             <option value="remboursement_fourn">↩️ Remboursement reçu (fournisseur)</option>
+            <option value="depot">🏧 Dépôt d'espèces en banque (ING)</option>
           </select>
         </div>
       </div>
@@ -679,6 +680,40 @@
             <option value="ing">ING</option>
           </select>
         </div>
+      </div>
+
+      <div class="card" id="ndf-card-depot" style="display:none">
+        <h3>Dépôt d'espèces en banque — ING</h3>
+        <div class="form-group">
+          <label>1 · Versement banque (PDF généré par la caisse) *</label>
+          <input type="file" id="dep-vers" accept=".pdf,application/pdf,image/*" onchange="window.depLoad(event,'vers')">
+          <div id="dep-vers-msg" style="font-size:12.5px;margin-top:6px"></div>
+        </div>
+        <div class="form-group">
+          <label>2 · Justificatifs journaliers de la caisse (facultatif — un ou plusieurs)</label>
+          <input type="file" id="dep-just" accept=".pdf,application/pdf,image/*" multiple onchange="window.depLoad(event,'just')">
+          <div id="dep-just-msg" style="font-size:12.5px;margin-top:6px"></div>
+        </div>
+        <div class="form-group">
+          <label>3 · Ticket du Bancomat (photo ou PDF)</label>
+          <input type="file" id="dep-tick" accept=".pdf,application/pdf,image/*" onchange="window.depLoad(event,'tick')">
+          <div id="dep-tick-msg" style="font-size:12.5px;margin-top:6px"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date du dépôt *</label>
+            <input type="date" id="dep-date" class="form-input" onchange="window.depRender()">
+          </div>
+          <div class="form-group">
+            <label>Montant déposé (€) *</label>
+            <input type="text" inputmode="decimal" id="dep-montant" class="form-input" placeholder="0,00" oninput="window.depRender(true)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Libellé (à copier dans Billit)</label>
+          <input type="text" id="dep-label" class="form-input" oninput="window.depLabelEdited()">
+        </div>
+        <div id="dep-check" style="font-size:13px"></div>
       </div>
 
       <div class="card" id="ndf-card-transfert" style="display:none">
@@ -2605,15 +2640,17 @@ window.ndfTransfertSens = function(){
 /* Affichage selon le type de document (dépense, transfert de comptes ou don) */
 window.ndfSwitchType = function(){
   const type = document.getElementById('ndf-type').value;
-  const t = type === 'transfert';
+  const t = type === 'transfert', dp = type === 'depot';
   ['ndf-card-source','ndf-card-fournisseur','ndf-card-depense'].forEach(id => {
-    document.getElementById(id).style.display = t ? 'none' : '';
+    document.getElementById(id).style.display = (t || dp) ? 'none' : '';
   });
   document.getElementById('ndf-card-transfert').style.display = t ? '' : 'none';
-  document.getElementById('ndf-btn-generate').textContent = t ? '📥 Générer le justificatif de transfert' : (type === 'don' ? '📥 Générer le justificatif de don' : (type === 'remboursement_fourn' ? '📥 Générer le justificatif de remboursement' : '📥 Générer le justificatif PDF'));
+  document.getElementById('ndf-card-depot').style.display = dp ? '' : 'none';
+  document.getElementById('ndf-btn-generate').textContent = dp ? '📥 Générer le justificatif de dépôt' : t ? '📥 Générer le justificatif de transfert' : (type === 'don' ? '📥 Générer le justificatif de don' : (type === 'remboursement_fourn' ? '📥 Générer le justificatif de remboursement' : '📥 Générer le justificatif PDF'));
   ndfApplyDonUI();
   if(ndfIsDon()) ndfDonPeriodDefault();
   if(t) window.ndfTransfertSens();
+  if(dp) window.depRender();
 };
 
 /* Catégorie choisie (sauf « Autre ») : la description devient facultative */
@@ -2708,9 +2745,9 @@ window.ndfAcheteurChange = function(){ ndfApplyDonUI(); };
 /* Bouton « Nouveau document » : vide le formulaire (le type de document choisi est conservé) */
 window.ndfReset = function(){
   const val = id => (document.getElementById(id).value || '').trim();
-  const dirty = ndfFiles.length || ['ndf-montant','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].some(val) || (!ndfIsDon() && val('ndf-fournisseur'));
+  const dirty = ndfFiles.length || dep.vers || dep.tick || dep.just.length || ['ndf-montant','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].some(val) || (!ndfIsDon() && val('ndf-fournisseur'));
   if(dirty && !confirm('Effacer le formulaire et commencer un nouveau document ?')) return;
-  ndfFiles = []; ndfRenderFiles();
+  ndfFiles = []; ndfRenderFiles(); window.depReset();
   ['ndf-fournisseur','ndf-adresse','ndf-tva'].forEach(id => { document.getElementById(id).readOnly = false; });
   const set = (id, v) => { const e = document.getElementById(id); if(e) e.value = v; };
   ['ndf-fournisseur','ndf-tva','ndf-adresse','ndf-montant','ndf-frais','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].forEach(id => set(id, ''));
@@ -2871,6 +2908,7 @@ async function ndfSaveFournisseurIfAsked(data){
 window.generateNdfPDF = async function() {
   if(!window.jspdf){ alert('jsPDF non chargé — recharge la page et réessaie.'); return; }
   if(document.getElementById('ndf-type').value === 'transfert') return ndfGenerateTransfert();
+  if(document.getElementById('ndf-type').value === 'depot') return depGenerate();
 
   const { jsPDF } = window.jspdf;
   const fournisseur = (document.getElementById('ndf-fournisseur').value||'').trim();
@@ -3105,6 +3143,154 @@ async function ndfGenerateTransfert() {
   notes.forEach((n, i) => doc.text(n, 14, fn + i * 5));
 
   doc.save(`justificatif_${slug}_${yr}-${mo}-${dy}.pdf`);
+}
+
+/* ================= DÉPÔT D'ESPÈCES EN BANQUE (ING) ================= */
+const dep = { vers: null, just: [], tick: null, labelManual: false };
+const DEP_IBAN_END = NDF_BANQUES.ing.iban.slice(-4);
+async function depRead(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(ext === 'pdf') return { name: file.name, kind: 'pdf', buffer: await ndfReadAs(file, 'buffer') };
+  return { name: file.name, kind: 'image', dataUrl: await ndfReadAs(file, 'url') };
+}
+/* Lignes de texte : directement si le PDF a une couche texte, sinon OCR (PDF-image ou photo) */
+async function depLines(d){
+  if(d.kind === 'pdf'){
+    try{ const l = await ndfPdfLines(d.buffer); if(l.join('').replace(/\s/g, '').length >= 40) return l; }catch(e){}
+  }
+  const canvas = d.kind === 'image' ? await ndfOcrCanvasFromImage(d.dataUrl) : await ndfOcrCanvasFromPdf(d.buffer);
+  return (await ndfOcrText(canvas)).split('\n');
+}
+function depParseVersement(lines){
+  const txt = lines.join(' ').replace(/\s+/g, ' '), out = {};
+  let m = txt.match(/TOTAL\s+[ÀA]\s+VERSER[^\d]{0,30}(\d[\d.\s]*,\d{2})/i); if(m) out.total = ndfParseAmount(m[1]);
+  m = txt.match(/Date du versement\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i); if(m) out.date = m[3] + '-' + m[2] + '-' + m[1];
+  return out;
+}
+function depParseBancomat(lines){
+  const out = {};
+  lines.map(l => l.replace(/\s+/g, ' ').trim()).forEach(l => {
+    let m;
+    if(!out.date && (m = l.match(/Date\s*:?\s*(\d{2})\/(\d{2})\/(\d{2,4})/i))) out.date = (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2] + '-' + m[1];
+    if(out.total == null && (m = l.match(/^Total\s*:?\s*(?:\d{1,3}\s+)?(\d{1,3}(?:[ .]\d{3})*,\d{2})/i))) out.total = ndfParseAmount(m[1]);
+    if(!out.ibanEnd && (m = l.match(/Iban\s*:?.*?(\d{4})\s*\S{0,2}$/i))) out.ibanEnd = m[1];
+  });
+  return out;
+}
+const depFmt = v => (v == null || isNaN(v)) ? '' : v.toFixed(2).replace('.', ',');
+const depAmt = () => { const v = parseFloat(String(fctEl('dep-montant').value).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? 0 : v; };
+const depDmy = iso => iso.split('-').reverse().join('-');
+function depLabelDefault(){ const d = fctEl('dep-date').value; return "Dépôt d'espèces ING – Lylou-Vely" + (d ? ' – ' + fctFrDate(d) : ''); }
+window.depLabelEdited = function(){ dep.labelManual = true; };
+window.depReset = function(){
+  dep.vers = null; dep.just = []; dep.tick = null; dep.labelManual = false;
+  if(fctEl('dep-date')){ fctEl('dep-date').value = fctToday(); fctEl('dep-montant').value = ''; fctEl('dep-label').value = ''; window.depRender(); }
+};
+window.depLoad = async function(ev, which){
+  const files = [...ev.target.files]; ev.target.value = '';
+  if(!files.length) return;
+  const msg = fctEl('dep-' + which + '-msg');
+  for(const file of files){
+    msg.innerHTML = '<span style="color:var(--muted)">Lecture de ' + ndfEsc(file.name) + '… (la première lecture par OCR prend quelques secondes)</span>';
+    try{
+      const d = await depRead(file);
+      if(which === 'just'){ dep.just.push(d); continue; }
+      let info = {};
+      try{ const lines = await depLines(d); info = which === 'vers' ? depParseVersement(lines) : depParseBancomat(lines); }
+      catch(e){ d.warn = 'Lecture automatique impossible (' + e.message + ') : saisis la date et le montant'; }
+      d.info = info;
+      dep[which] = d;
+      if(which === 'vers' && info.total != null) fctEl('dep-montant').value = depFmt(info.total);
+      if(which === 'tick' && info.total != null && !dep.vers) fctEl('dep-montant').value = depFmt(info.total);
+      if(which === 'tick' && info.date) fctEl('dep-date').value = info.date;
+      else if(which === 'vers' && info.date && !(dep.tick && dep.tick.info && dep.tick.info.date)) fctEl('dep-date').value = info.date;
+    }catch(e){ msg.innerHTML = '<span style="color:var(--red)">⚠️ Lecture impossible : ' + ndfEsc(file.name) + '</span>'; }
+  }
+  window.depRender();
+};
+window.depRemove = function(which, i){ if(which === 'just') dep.just.splice(i, 1); else dep[which] = null; window.depRender(); };
+window.depRender = function(keepMsg){
+  if(!fctEl('dep-date')) return;
+  const line = (which, d, i) => `<div>📄 ${ndfEsc(d.name)} <button type="button" class="btn btn-danger" style="padding:2px 8px;font-size:11px;margin-left:6px" onclick="window.depRemove('${which}',${i})">✕</button></div>`;
+  const info = (d, txt) => d && d.info ? `<div style="color:var(--green)">✓ Lu : ${txt}</div>` : '';
+  fctEl('dep-vers-msg').innerHTML = dep.vers ? line('vers', dep.vers, 0) + info(dep.vers, [dep.vers.info.total != null ? 'total ' + fctMoney(Math.round(dep.vers.info.total * 100)) : '', dep.vers.info.date ? fctFrDate(dep.vers.info.date) : ''].filter(Boolean).join(' · ') || 'rien de lisible : saisis les champs') + (dep.vers.warn ? `<div style="color:var(--red)">⚠️ ${ndfEsc(dep.vers.warn)}</div>` : '') : '';
+  fctEl('dep-just-msg').innerHTML = dep.just.map((d, i) => line('just', d, i)).join('');
+  fctEl('dep-tick-msg').innerHTML = dep.tick ? line('tick', dep.tick, 0) + info(dep.tick, [dep.tick.info.total != null ? 'total ' + fctMoney(Math.round(dep.tick.info.total * 100)) : '', dep.tick.info.date ? fctFrDate(dep.tick.info.date) : '', dep.tick.info.ibanEnd ? 'compte …' + dep.tick.info.ibanEnd : ''].filter(Boolean).join(' · ') || 'rien de lisible : saisis les champs') + (dep.tick.warn ? `<div style="color:var(--red)">⚠️ ${ndfEsc(dep.tick.warn)}</div>` : '') : '';
+  if(!dep.labelManual || !fctEl('dep-label').value) fctEl('dep-label').value = depLabelDefault();
+  /* Contrôles : versement ↔ ticket du Bancomat, compte ING */
+  const cents = v => Math.round(v * 100), chk = [];
+  const vt = dep.vers && dep.vers.info && dep.vers.info.total != null ? dep.vers.info.total : null;
+  const tt = dep.tick && dep.tick.info && dep.tick.info.total != null ? dep.tick.info.total : null;
+  if(vt != null && tt != null) chk.push(cents(vt) === cents(tt) ? `<div style="color:var(--green)">✅ Le versement (${fctMoney(cents(vt))}) correspond au ticket du Bancomat</div>` : `<div style="color:var(--red)">⚠️ Écart : versement ${fctMoney(cents(vt))} · ticket du Bancomat ${fctMoney(cents(tt))}</div>`);
+  if(dep.tick && dep.tick.info && dep.tick.info.ibanEnd && dep.tick.info.ibanEnd !== DEP_IBAN_END) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat indique un compte …${dep.tick.info.ibanEnd}, pas le compte ING (…${DEP_IBAN_END})</div>`);
+  if(dep.tick && dep.tick.info && dep.tick.info.date && dep.vers && dep.vers.info && dep.vers.info.date && dep.tick.info.date < dep.vers.info.date) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat (${fctFrDate(dep.tick.info.date)}) est antérieur au versement (${fctFrDate(dep.vers.info.date)})</div>`);
+  fctEl('dep-check').innerHTML = chk.join('');
+};
+async function depGenerate(){
+  const montant = depAmt(), dateVal = fctEl('dep-date').value;
+  if(!dateVal || !(montant > 0)){ alert('Indique la date et le montant du dépôt.'); return; }
+  if(!dep.vers && !dep.tick){ alert('Importe au moins le versement banque ou le ticket du Bancomat.'); return; }
+  const btn = fctEl('ndf-btn-generate'); btn.disabled = true;
+  try{
+    const { jsPDF } = window.jspdf;
+    const ent = Object.assign({}, NDF_ENT.zen, { nom:'Zen-Connect SRL', societe:'Zen-Connect SRL' });
+    const logo = await ndfLoadLogo(NDF_ENT.zen.logo);
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+    const ing = NDF_BANQUES.ing, label = fctEl('dep-label').value.trim() || depLabelDefault();
+    const [yr, mo, dy] = dateVal.split('-');
+    const dateFr = `${parseInt(dy)} ${NDF_MONTHS[parseInt(mo) - 1]} ${yr}`;
+    const now = new Date(), genDate = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+
+    ndfDrawHeader(doc, PW, ent, logo, "Justificatif de dépôt d'espèces", 'Lylou-Vely  ·  dépôt des recettes en banque (ING)', dateFr);
+    let y = 48;
+    ndfDrawBloc(doc, 12, y, ent, 'COMPTE DÉBITÉ', ['Caisse espèces Lylou-Vely', 'Recettes en espèces des marchés', 'Zen-Connect SRL', NDF_ADRESSE, 'TVA : ' + NDF_TVA], 50);
+    ndfDrawBloc(doc, 110, y, ent, 'COMPTE CRÉDITÉ', ['Banque ' + ing.nom, ing.iban, 'BIC : ' + ing.bic, 'Titulaire : Zen-Connect SRL', NDF_ADRESSE, 'TVA : ' + NDF_TVA], 50);
+    y += 58;
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...NDF_MU);
+    doc.text(`Réf. DEP-${yr}-${mo}-${dy}-ING-${Math.round(montant * 100)}   ·   Date : ${dateFr}   ·   Généré le : ${genDate}`, 14, y);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...ent.c1);
+    doc.text(label, 14, y + 9);
+    doc.autoTable({
+      startY: y + 14,
+      head: [['Date', 'Opération', 'Montant (EUR)']],
+      body: [[fctFrDate(dateVal), "Dépôt d'espèces — recettes Lylou-Vely, de la caisse vers le compte ING", ndfFmtMontant(montant)]],
+      foot: [[{ content:'TOTAL DÉPOSÉ', colSpan:2 }, ndfFmtMontant(montant)]],
+      headStyles:{ fillColor:ent.c1, textColor:NDF_WH, fontSize:9, fontStyle:'bold' },
+      footStyles:{ fillColor:ndfTint(ent.c1), textColor:ent.c1, fontSize:10, fontStyle:'bold' },
+      bodyStyles:{ fontSize:9 }, columnStyles:{ 2:{ halign:'right', fontStyle:'bold' } },
+      margin:{ left:14, right:14 }, theme:'grid'
+    });
+    let fn = doc.lastAutoTable.finalY + 12;
+    doc.setFontSize(7.5); doc.setTextColor(...NDF_MU); doc.setFont('helvetica','italic');
+    [`Dépôt en espèces des recettes de la caisse Lylou-Vely sur le compte ING de Zen-Connect SRL : transfert interne (caisse vers banque), sans facture et sans TVA.`,
+     'Les ventes correspondantes sont justifiées par les tickets de caisse. À joindre dans Billit pour justifier la ligne bancaire créditée.'
+    ].forEach((n, i) => doc.text(n, 14, fn + i * 5));
+
+    /* Annexes : versement banque, justificatifs journaliers, ticket du Bancomat */
+    const annexes = [];
+    if(dep.vers) annexes.push({ d: dep.vers, t: 'versement banque', scale: 2, max: 3 });
+    dep.just.forEach(d => annexes.push({ d, t: 'justificatif de la caisse', scale: 1.6, max: 2 }));
+    if(dep.tick) annexes.push({ d: dep.tick, t: 'ticket du Bancomat', scale: 2, max: 2 });
+    for(let i = 0; i < annexes.length; i++){
+      const a = annexes[i];
+      let pages = [];
+      try{ pages = await tktAttachmentPages(a.d, a.scale, a.max); }catch(e){ console.warn('Annexe non intégrée :', a.d.name, e); }
+      pages.forEach((pg, k) => {
+        doc.addPage();
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...ent.c1);
+        doc.text(`Annexe ${i + 1}/${annexes.length} : ${a.t} — ${a.d.name}${pages.length > 1 ? ' (page ' + (k + 1) + '/' + pages.length + ')' : ''}`, 14, 12);
+        try{
+          const p = doc.getImageProperties(pg.dataUrl);
+          const s = Math.min((PW - 28) / p.width, (PH - 30) / p.height);
+          doc.addImage(pg.dataUrl, 'JPEG', (PW - p.width * s) / 2, 18, p.width * s, p.height * s);
+        }catch(e){}
+      });
+    }
+    doc.save(`Depot-Especes_${depDmy(dateVal)}_${montant.toFixed(2).replace('.', '-')}eur.pdf`);
+  }catch(e){
+    alert('Erreur : ' + e.message);
+  }finally{ btn.disabled = false; }
 }
 
 /* ================= FACTURATION CLIENT ================= */
@@ -3718,6 +3904,7 @@ window.fctRedownload = async function(i){
 };
 
 fctEl('fct-date').value = fctToday();
+fctEl('dep-date').value = fctToday();
 window.fctRenderLines();
 window.tktRender();
 </script>
