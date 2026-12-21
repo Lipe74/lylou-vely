@@ -153,7 +153,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.33</div>
+    <div class="build-tag">Build 7.34</div>
   </div>
 </div>
 
@@ -161,7 +161,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.33</div>
+    <div class="brand-sub">Espace Admin · Build 7.34</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -179,7 +179,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.33</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.34</div>
     </div>
   </div>
 
@@ -685,8 +685,8 @@
       <div class="card" id="ndf-card-depot" style="display:none">
         <h3>Dépôt d'espèces en banque — ING</h3>
         <div class="form-group">
-          <label>1 · Versement banque (PDF généré par la caisse) *</label>
-          <input type="file" id="dep-vers" accept=".pdf,application/pdf,image/*" onchange="window.depLoad(event,'vers')">
+          <label>1 · Versement(s) banque (PDF générés par la caisse — un ou plusieurs) *</label>
+          <input type="file" id="dep-vers" accept=".pdf,application/pdf,image/*" multiple onchange="window.depLoad(event,'vers')">
           <div id="dep-vers-msg" style="font-size:12.5px;margin-top:6px"></div>
         </div>
         <div class="form-group">
@@ -2745,7 +2745,7 @@ window.ndfAcheteurChange = function(){ ndfApplyDonUI(); };
 /* Bouton « Nouveau document » : vide le formulaire (le type de document choisi est conservé) */
 window.ndfReset = function(){
   const val = id => (document.getElementById(id).value || '').trim();
-  const dirty = ndfFiles.length || dep.vers || dep.tick || dep.just.length || ['ndf-montant','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].some(val) || (!ndfIsDon() && val('ndf-fournisseur'));
+  const dirty = ndfFiles.length || dep.vers.length || dep.tick || dep.just.length || ['ndf-montant','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].some(val) || (!ndfIsDon() && val('ndf-fournisseur'));
   if(dirty && !confirm('Effacer le formulaire et commencer un nouveau document ?')) return;
   ndfFiles = []; ndfRenderFiles(); window.depReset();
   ['ndf-fournisseur','ndf-adresse','ndf-tva'].forEach(id => { document.getElementById(id).readOnly = false; });
@@ -3146,7 +3146,7 @@ async function ndfGenerateTransfert() {
 }
 
 /* ================= DÉPÔT D'ESPÈCES EN BANQUE (ING) ================= */
-const dep = { vers: null, just: [], tick: null, labelManual: false };
+const dep = { vers: [], just: [], tick: null, labelManual: false };
 const DEP_IBAN_END = NDF_BANQUES.ing.iban.slice(-4);
 async function depRead(file){
   const ext = file.name.split('.').pop().toLowerCase();
@@ -3183,9 +3183,20 @@ const depDmy = iso => iso.split('-').reverse().join('-');
 function depLabelDefault(){ const d = fctEl('dep-date').value; return "Dépôt d'espèces ING – Lylou-Vely" + (d ? ' – ' + fctFrDate(d) : ''); }
 window.depLabelEdited = function(){ dep.labelManual = true; };
 window.depReset = function(){
-  dep.vers = null; dep.just = []; dep.tick = null; dep.labelManual = false;
+  dep.vers = []; dep.just = []; dep.tick = null; dep.labelManual = false;
   if(fctEl('dep-date')){ fctEl('dep-date').value = fctToday(); fctEl('dep-montant').value = ''; fctEl('dep-label').value = ''; window.depRender(); }
 };
+const depCents = v => Math.round(v * 100);
+/* Montant = somme des versements lus (sinon total du ticket) ; date = ticket, sinon versement le plus récent */
+function depAuto(){
+  const vs = dep.vers.filter(v => v.info && v.info.total != null);
+  const tt = dep.tick && dep.tick.info && dep.tick.info.total != null ? dep.tick.info.total : null;
+  if(vs.length) fctEl('dep-montant').value = depFmt(vs.reduce((a, v) => a + depCents(v.info.total), 0) / 100);
+  else if(tt != null && !dep.vers.length) fctEl('dep-montant').value = depFmt(tt);
+  const dts = dep.vers.map(v => v.info && v.info.date).filter(Boolean).sort();
+  if(dep.tick && dep.tick.info && dep.tick.info.date) fctEl('dep-date').value = dep.tick.info.date;
+  else if(dts.length) fctEl('dep-date').value = dts[dts.length - 1];
+}
 window.depLoad = async function(ev, which){
   const files = [...ev.target.files]; ev.target.value = '';
   if(!files.length) return;
@@ -3199,37 +3210,43 @@ window.depLoad = async function(ev, which){
       try{ const lines = await depLines(d); info = which === 'vers' ? depParseVersement(lines) : depParseBancomat(lines); }
       catch(e){ d.warn = 'Lecture automatique impossible (' + e.message + ') : saisis la date et le montant'; }
       d.info = info;
-      dep[which] = d;
-      if(which === 'vers' && info.total != null) fctEl('dep-montant').value = depFmt(info.total);
-      if(which === 'tick' && info.total != null && !dep.vers) fctEl('dep-montant').value = depFmt(info.total);
-      if(which === 'tick' && info.date) fctEl('dep-date').value = info.date;
-      else if(which === 'vers' && info.date && !(dep.tick && dep.tick.info && dep.tick.info.date)) fctEl('dep-date').value = info.date;
+      if(which === 'vers') dep.vers.push(d); else dep.tick = d;
     }catch(e){ msg.innerHTML = '<span style="color:var(--red)">⚠️ Lecture impossible : ' + ndfEsc(file.name) + '</span>'; }
   }
+  depAuto();
   window.depRender();
 };
-window.depRemove = function(which, i){ if(which === 'just') dep.just.splice(i, 1); else dep[which] = null; window.depRender(); };
-window.depRender = function(keepMsg){
+window.depRemove = function(which, i){
+  if(which === 'just' || which === 'vers') dep[which].splice(i, 1); else dep[which] = null;
+  if(which !== 'just') depAuto();
+  window.depRender();
+};
+window.depRender = function(){
   if(!fctEl('dep-date')) return;
   const line = (which, d, i) => `<div>📄 ${ndfEsc(d.name)} <button type="button" class="btn btn-danger" style="padding:2px 8px;font-size:11px;margin-left:6px" onclick="window.depRemove('${which}',${i})">✕</button></div>`;
-  const info = (d, txt) => d && d.info ? `<div style="color:var(--green)">✓ Lu : ${txt}</div>` : '';
-  fctEl('dep-vers-msg').innerHTML = dep.vers ? line('vers', dep.vers, 0) + info(dep.vers, [dep.vers.info.total != null ? 'total ' + fctMoney(Math.round(dep.vers.info.total * 100)) : '', dep.vers.info.date ? fctFrDate(dep.vers.info.date) : ''].filter(Boolean).join(' · ') || 'rien de lisible : saisis les champs') + (dep.vers.warn ? `<div style="color:var(--red)">⚠️ ${ndfEsc(dep.vers.warn)}</div>` : '') : '';
+  const money = v => fctMoney(depCents(v));
+  const info = (d, parts) => d && d.info ? `<div style="color:var(--green)">✓ Lu : ${parts.filter(Boolean).join(' · ') || 'rien de lisible : saisis les champs'}</div>` + (d.warn ? `<div style="color:var(--red)">⚠️ ${ndfEsc(d.warn)}</div>` : '') : '';
+  const vs = dep.vers.filter(v => v.info && v.info.total != null);
+  const vt = vs.length ? vs.reduce((a, v) => a + depCents(v.info.total), 0) / 100 : null;
+  fctEl('dep-vers-msg').innerHTML = dep.vers.map((d, i) => line('vers', d, i) + info(d, [d.info.total != null ? 'total ' + money(d.info.total) : '', d.info.date ? fctFrDate(d.info.date) : ''])).join('')
+    + (dep.vers.length > 1 && vt != null ? `<div style="font-weight:700;margin-top:4px">Somme des ${dep.vers.length} versements : ${money(vt)}</div>` : '');
   fctEl('dep-just-msg').innerHTML = dep.just.map((d, i) => line('just', d, i)).join('');
-  fctEl('dep-tick-msg').innerHTML = dep.tick ? line('tick', dep.tick, 0) + info(dep.tick, [dep.tick.info.total != null ? 'total ' + fctMoney(Math.round(dep.tick.info.total * 100)) : '', dep.tick.info.date ? fctFrDate(dep.tick.info.date) : '', dep.tick.info.ibanEnd ? 'compte …' + dep.tick.info.ibanEnd : ''].filter(Boolean).join(' · ') || 'rien de lisible : saisis les champs') + (dep.tick.warn ? `<div style="color:var(--red)">⚠️ ${ndfEsc(dep.tick.warn)}</div>` : '') : '';
+  fctEl('dep-tick-msg').innerHTML = dep.tick ? line('tick', dep.tick, 0) + info(dep.tick, [dep.tick.info.total != null ? 'total ' + money(dep.tick.info.total) : '', dep.tick.info.date ? fctFrDate(dep.tick.info.date) : '', dep.tick.info.ibanEnd ? 'compte …' + dep.tick.info.ibanEnd : '']) : '';
   if(!dep.labelManual || !fctEl('dep-label').value) fctEl('dep-label').value = depLabelDefault();
-  /* Contrôles : versement ↔ ticket du Bancomat, compte ING */
-  const cents = v => Math.round(v * 100), chk = [];
-  const vt = dep.vers && dep.vers.info && dep.vers.info.total != null ? dep.vers.info.total : null;
-  const tt = dep.tick && dep.tick.info && dep.tick.info.total != null ? dep.tick.info.total : null;
-  if(vt != null && tt != null) chk.push(cents(vt) === cents(tt) ? `<div style="color:var(--green)">✅ Le versement (${fctMoney(cents(vt))}) correspond au ticket du Bancomat</div>` : `<div style="color:var(--red)">⚠️ Écart : versement ${fctMoney(cents(vt))} · ticket du Bancomat ${fctMoney(cents(tt))}</div>`);
-  if(dep.tick && dep.tick.info && dep.tick.info.ibanEnd && dep.tick.info.ibanEnd !== DEP_IBAN_END) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat indique un compte …${dep.tick.info.ibanEnd}, pas le compte ING (…${DEP_IBAN_END})</div>`);
-  if(dep.tick && dep.tick.info && dep.tick.info.date && dep.vers && dep.vers.info && dep.vers.info.date && dep.tick.info.date < dep.vers.info.date) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat (${fctFrDate(dep.tick.info.date)}) est antérieur au versement (${fctFrDate(dep.vers.info.date)})</div>`);
+  /* Contrôles : versements ↔ ticket du Bancomat, compte ING */
+  const chk = [], ti = dep.tick && dep.tick.info, tt = ti && ti.total != null ? ti.total : null;
+  const unread = dep.vers.length - vs.length;
+  if(unread) chk.push(`<div style="color:var(--red)">⚠️ ${unread} versement(s) non lu(s) : le montant est à vérifier</div>`);
+  if(vt != null && tt != null) chk.push(depCents(vt) === depCents(tt) ? `<div style="color:var(--green)">✅ ${dep.vers.length > 1 ? 'Les versements (' : 'Le versement ('}${money(vt)}) correspond${dep.vers.length > 1 ? 'ent' : ''} au ticket du Bancomat</div>` : `<div style="color:var(--red)">⚠️ Écart : versement(s) ${money(vt)} · ticket du Bancomat ${money(tt)}</div>`);
+  if(ti && ti.ibanEnd && ti.ibanEnd !== DEP_IBAN_END) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat indique un compte …${ti.ibanEnd}, pas le compte ING (…${DEP_IBAN_END})</div>`);
+  const last = dep.vers.map(v => v.info && v.info.date).filter(Boolean).sort().pop();
+  if(ti && ti.date && last && ti.date < last) chk.push(`<div style="color:var(--red)">⚠️ Le ticket du Bancomat (${fctFrDate(ti.date)}) est antérieur au dernier versement (${fctFrDate(last)})</div>`);
   fctEl('dep-check').innerHTML = chk.join('');
 };
 async function depGenerate(){
   const montant = depAmt(), dateVal = fctEl('dep-date').value;
   if(!dateVal || !(montant > 0)){ alert('Indique la date et le montant du dépôt.'); return; }
-  if(!dep.vers && !dep.tick){ alert('Importe au moins le versement banque ou le ticket du Bancomat.'); return; }
+  if(!dep.vers.length && !dep.tick){ alert('Importe au moins le versement banque ou le ticket du Bancomat.'); return; }
   const btn = fctEl('ndf-btn-generate'); btn.disabled = true;
   try{
     const { jsPDF } = window.jspdf;
@@ -3251,10 +3268,15 @@ async function depGenerate(){
     doc.text(`Réf. DEP-${yr}-${mo}-${dy}-ING-${Math.round(montant * 100)}   ·   Date : ${dateFr}   ·   Généré le : ${genDate}`, 14, y);
     doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...ent.c1);
     doc.text(label, 14, y + 9);
+    /* Une ligne par versement lu (si la somme correspond au montant), sinon une seule ligne */
+    const rd = dep.vers.filter(v => v.info && v.info.total != null && v.info.date);
+    const depRows = rd.length && rd.length === dep.vers.length && rd.reduce((a, v) => a + Math.round(v.info.total * 100), 0) === Math.round(montant * 100)
+      ? rd.slice().sort((x, y) => x.info.date.localeCompare(y.info.date)).map(v => [fctFrDate(v.info.date), "Versement banque (caisse Lylou-Vely) déposé en espèces sur le compte ING", ndfFmtMontant(v.info.total)])
+      : [[fctFrDate(dateVal), "Dépôt d'espèces — recettes Lylou-Vely, de la caisse vers le compte ING", ndfFmtMontant(montant)]];
     doc.autoTable({
       startY: y + 14,
       head: [['Date', 'Opération', 'Montant (EUR)']],
-      body: [[fctFrDate(dateVal), "Dépôt d'espèces — recettes Lylou-Vely, de la caisse vers le compte ING", ndfFmtMontant(montant)]],
+      body: depRows,
       foot: [[{ content:'TOTAL DÉPOSÉ', colSpan:2 }, ndfFmtMontant(montant)]],
       headStyles:{ fillColor:ent.c1, textColor:NDF_WH, fontSize:9, fontStyle:'bold' },
       footStyles:{ fillColor:ndfTint(ent.c1), textColor:ent.c1, fontSize:10, fontStyle:'bold' },
@@ -3269,7 +3291,7 @@ async function depGenerate(){
 
     /* Annexes : versement banque, justificatifs journaliers, ticket du Bancomat */
     const annexes = [];
-    if(dep.vers) annexes.push({ d: dep.vers, t: 'versement banque', scale: 2, max: 3 });
+    dep.vers.forEach(d => annexes.push({ d, t: 'versement banque', scale: 2, max: 3 }));
     dep.just.forEach(d => annexes.push({ d, t: 'justificatif de la caisse', scale: 1.6, max: 2 }));
     if(dep.tick) annexes.push({ d: dep.tick, t: 'ticket du Bancomat', scale: 2, max: 2 });
     for(let i = 0; i < annexes.length; i++){
