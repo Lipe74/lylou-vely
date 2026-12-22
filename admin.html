@@ -69,6 +69,16 @@
   .variant-row input{padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px}
   .variant-row .vr-name{flex:2}
   .variant-row .vr-ean{flex:2}
+  .lbl-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #eee;font-size:13px}
+  .lbl-row .lbl-name{flex:3;min-width:0}
+  .lbl-row .lbl-cat{flex:1.2;color:#888;font-size:12px}
+  .lbl-row .lbl-code{flex:1.6;font-family:monospace;font-size:12px}
+  .lbl-row .lbl-qty{width:56px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
+  .inv-scan{width:100%;padding:14px;font-size:18px;border:2px solid var(--violet);border-radius:12px}
+  .inv-table{width:100%;border-collapse:collapse;font-size:13px}
+  .inv-table th{text-align:left;padding:6px 4px;border-bottom:2px solid #ddd;font-size:12px;color:#777}
+  .inv-table td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:middle}
+  .inv-table input.inv-n{width:64px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
   .variant-row .vr-stock{flex:1;text-align:right}
   .variant-row .vr-price{flex:1;text-align:right}
   .variant-asbl-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#666}
@@ -153,7 +163,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.34</div>
+    <div class="build-tag">Build 7.35</div>
   </div>
 </div>
 
@@ -161,11 +171,13 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.34</div>
+    <div class="brand-sub">Espace Admin · Build 7.35</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
     <button class="nav-item" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories</button>
+    <button class="nav-item" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
+    <button class="nav-item" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
     <button class="nav-item" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
     <div class="nav-section">💼 Administration</div>
     <button class="nav-item" data-panel="caisse" onclick="window.showPanel('caisse')"><span class="ic">🛒</span> Caisse</button>
@@ -179,7 +191,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.34</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.35</div>
     </div>
   </div>
 
@@ -311,8 +323,15 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>EAN / Code-barre (référence interne)</label>
-            <input type="text" id="article-ean" placeholder="Ex. 5410123456789">
+            <label>EAN fournisseur / ISBN (code d'origine du produit)</label>
+            <input type="text" id="article-ean" placeholder="Ex. 9782123456789">
+          </div>
+          <div class="form-group">
+            <label>EAN interne (notre code-barres)</label>
+            <div style="display:flex;gap:6px">
+              <input type="text" id="article-eanint" placeholder="Ex. 2000000000015" style="flex:1">
+              <button type="button" class="btn btn-ghost" onclick="window.genEanInt()" title="Générer un code interne">⚙️ Générer</button>
+            </div>
           </div>
         </div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
@@ -392,6 +411,111 @@
         </div>
         <div class="search-count" id="art-count"></div>
         <div id="articles-list"><div class="empty-msg">Chargement...</div></div>
+      </div>
+    </div>
+
+    <!-- PANEL ÉTIQUETTES -->
+    <div class="panel" id="panel-etiquettes">
+      <div class="panel-title">Étiquettes code-barres</div>
+      <div class="panel-sub">Planches Avery L7651 (38,1 × 21,2 mm · 65 étiquettes par feuille) — imprimer à 100 %, sans « ajuster à la page »</div>
+
+      <div class="card">
+        <h3>Codes EAN internes</h3>
+        <p id="lbl-ean-info" style="font-size:13px;color:#666;margin-bottom:10px"></p>
+        <button class="btn btn-ghost" onclick="window.eanGenerateMissing()">⚙️ Générer les codes manquants</button>
+        <div id="lbl-ean-status" style="font-size:13px;color:#888;margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Paramètres d'impression</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Commencer à l'étiquette n° (1 à 65)</label>
+            <input type="number" id="lbl-start" min="1" max="65" step="1" value="1" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Décalage horizontal / vertical (mm)</label>
+            <div style="display:flex;gap:6px">
+              <input type="number" id="lbl-ox" step="0.1" value="0" class="form-input" title="Horizontal">
+              <input type="number" id="lbl-oy" step="0.1" value="0" class="form-input" title="Vertical">
+            </div>
+          </div>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="lbl-logo" checked style="width:auto">
+          <label style="margin:0">Avec le logo Lylou-Vely</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="lbl-mark" checked style="width:auto">
+          <label style="margin:0">Marquer comme « imprimées » après la génération du PDF</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="window.lblGenerate()">📥 Générer le PDF d'étiquettes</button>
+          <button class="btn btn-ghost" onclick="window.lblTestSheet()">🧪 Planche test</button>
+        </div>
+        <div id="lbl-status" style="font-size:13px;color:#888;margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Produits</h3>
+        <div class="search-bar">
+          <input type="search" id="lbl-search" placeholder="🔍 Rechercher un produit, une famille, un code…" oninput="window.lblSearch(this.value)" autocomplete="off">
+        </div>
+        <div class="chips" id="lbl-chips">
+          <button class="chip active" data-f="todo" onclick="window.lblSetFilter('todo')">À imprimer</button>
+          <button class="chip" data-f="all" onclick="window.lblSetFilter('all')">Tous</button>
+          <button class="chip" data-f="done" onclick="window.lblSetFilter('done')">Déjà imprimées</button>
+          <button class="chip" data-f="nocode" onclick="window.lblSetFilter('nocode')">Sans code</button>
+        </div>
+        <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="window.lblSelect('all')">Tout cocher</button>
+          <button class="btn btn-ghost" onclick="window.lblSelect('none')">Tout décocher</button>
+          <button class="btn btn-ghost" onclick="window.lblSelect('todo')">Cocher les non imprimées</button>
+        </div>
+        <div class="search-count" id="lbl-count"></div>
+        <div id="lbl-list"><div class="empty-msg">Chargement...</div></div>
+      </div>
+    </div>
+
+    <!-- PANEL INVENTAIRE -->
+    <div class="panel" id="panel-inventaire">
+      <div class="panel-title">Inventaire</div>
+      <div class="panel-sub">Scanne les produits avec ton lecteur : chaque scan ajoute 1 à la quantité comptée. Le stock n'est modifié qu'à la validation.</div>
+
+      <div class="card">
+        <input type="text" id="inv-scan" class="inv-scan" placeholder="📷 Scanne un code-barres ici…" autocomplete="off" onkeydown="window.invScanKey(event)">
+        <div id="inv-msg" style="margin-top:10px;font-size:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Comptage <span id="inv-stats" style="font-weight:400;font-size:13px;color:#888"></span></h3>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="inv-only-diff" style="width:auto" onchange="window.invRender()">
+          <label style="margin:0">Voir seulement les écarts</label>
+        </div>
+        <div id="inv-table"><div class="empty-msg">Aucun produit scanné.</div></div>
+        <details id="inv-uncounted-box" style="margin-top:12px;display:none">
+          <summary id="inv-uncounted-sum" style="cursor:pointer;font-size:13px;color:#666"></summary>
+          <div id="inv-uncounted-list" style="font-size:12.5px;color:#666;margin-top:6px"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3>Validation</h3>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="inv-opt-track" checked style="width:auto">
+          <label style="margin:0">Activer le suivi du stock pour les produits comptés qui n'en ont pas</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="inv-opt-zero" style="width:auto">
+          <label style="margin:0">Remettre à 0 les produits suivis qui n'ont pas été comptés</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="window.invValidate()">✅ Valider et mettre à jour le stock</button>
+          <button class="btn btn-ghost" onclick="window.invPdf()">📄 PDF récapitulatif</button>
+          <button class="btn btn-ghost" onclick="window.invNew()">🔄 Nouvel inventaire</button>
+        </div>
+        <div id="inv-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
     </div>
 
@@ -1040,6 +1164,8 @@ window.showPanel = function(name){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
   document.querySelector('.nav-item[data-panel="'+name+'"]').classList.add('active');
+  if(name==='etiquettes' && window.lblRender) window.lblRender();
+  if(name==='inventaire' && window.invRender){ window.invRender(); const sc=document.getElementById('inv-scan'); if(sc) setTimeout(()=>sc.focus(),50); }
 };
 
 /* ---- Helpers date texte ---- */
@@ -1208,14 +1334,15 @@ window.handleArticleCategoryChange = function(sel){
   renderArticleCategorySelect(name);
 };
 
-window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price='', reversement=''){
+window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price='', reversement='', eanInt='', labelPrinted=false){
   const ed = document.getElementById('variants-editor');
   const row = document.createElement('div'); row.className = 'variant-row-block';
   row._existingPhoto = photoUrl || '';
+  row._labelPrinted = !!labelPrinted; row._codesKey = (ean||'') + '|' + (eanInt||'');
   row.innerHTML = `
     <div class="variant-row">
       <input class="vr-name" placeholder="Nom (ex. Vanille)" value="${name.replace(/"/g,'&quot;')}">
-      <input class="vr-ean" placeholder="EAN" value="${ean.replace(/"/g,'&quot;')}">
+      <input class="vr-ean" placeholder="EAN fourn. / ISBN" value="${ean.replace(/"/g,'&quot;')}">
       <input class="vr-stock" type="number" step="1" min="0" placeholder="Qté" value="${stock!==''&&stock!=null?stock:''}">
       <input class="vr-price" type="number" step="0.01" min="0" placeholder="Prix (€)" value="${price!==''&&price!=null?price:''}">
       <button type="button" class="vr-rm" onclick="this.closest('.variant-row-block').remove()">✕</button>
@@ -1223,6 +1350,11 @@ window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price=''
     <div class="variant-photo-row">
       <input type="file" class="vr-photo-input" accept="image/*" onchange="window.previewVariantPhoto(event)">
       <div class="vr-photo-preview">${photoUrl?`<img src="${photoUrl}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</div>
+    </div>
+    <div class="variant-asbl-row">
+      <span>🔖 EAN interne</span>
+      <input class="vr-eanint" style="width:150px" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}">
+      <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button>
     </div>
     <div class="variant-asbl-row">
       <span>🐾 Reversement ASBL (€)</span>
@@ -1250,6 +1382,7 @@ async function readVariantRows(articleId){
     const name = row.querySelector('.vr-name').value.trim();
     if(!name) continue;
     const ean = row.querySelector('.vr-ean').value.trim();
+    const eanInt = row.querySelector('.vr-eanint').value.trim();
     const stockVal = parseInt(row.querySelector('.vr-stock').value, 10);
     const priceVal = parseFloat(row.querySelector('.vr-price').value);
     const reverseVal = parseFloat(row.querySelector('.vr-reverse').value);
@@ -1263,7 +1396,7 @@ async function readVariantRows(articleId){
       await uploadBytes(sRef, file);
       photo = await getDownloadURL(sRef);
     }
-    list.push({ name, ean, stock: isNaN(stockVal) ? 0 : stockVal, photo, price: isNaN(priceVal) ? null : priceVal, reversement: (isNaN(reverseVal) || reverseVal<=0) ? null : reverseVal });
+    list.push({ name, ean, eanInt, labelPrinted: !!(row._labelPrinted && row._codesKey === ean + '|' + eanInt), stock: isNaN(stockVal) ? 0 : stockVal, photo, price: isNaN(priceVal) ? null : priceVal, reversement: (isNaN(reverseVal) || reverseVal<=0) ? null : reverseVal });
   }
   return list;
 }
@@ -1306,6 +1439,7 @@ window.resetArticleForm = function(){
   document.getElementById('article-prix').value = '';
   document.getElementById('article-fournisseur').value = '';
   document.getElementById('article-ean').value = '';
+  document.getElementById('article-eanint').value = '';
   document.getElementById('article-description').value = '';
   document.getElementById('article-photo-url').value = '';
   document.getElementById('article-photo-input').value = '';
@@ -1389,6 +1523,7 @@ window.saveArticle = async function(){
     category: document.getElementById('article-categorie').value || '',
     fournisseur: document.getElementById('article-fournisseur').value.trim(),
     ean: document.getElementById('article-ean').value.trim(),
+    eanInt: document.getElementById('article-eanint').value.trim(),
     description: document.getElementById('article-description').value.trim(),
     photo: photoUrl,
     online: document.getElementById('article-online').checked,
@@ -1397,6 +1532,9 @@ window.saveArticle = async function(){
     trackStock,
     stock: (trackStock && variants.length===0) ? (isNaN(stockVal) ? (existing.stock||0) : stockVal) : null,
   };
+  item.labelPrinted = !!(existing.labelPrinted && (existing.ean||'') === item.ean && (existing.eanInt||'') === item.eanInt);
+  const dups = eanFindDup(id, [item.ean, item.eanInt].concat(variants.map(v=>v.ean), variants.map(v=>v.eanInt)));
+  if(dups.length && !confirm('Ce code est déjà utilisé :\n• ' + dups.join('\n• ') + '\n\nEnregistrer quand même ?')){ status.textContent = ''; return; }
   if(promo) item.promo = promo; // champ absent si pas de promo (Firestore refuse undefined)
   if(document.getElementById('article-fav').checked) item.fav = true; // champ absent si pas favori (Firestore refuse undefined)
 
@@ -1422,13 +1560,14 @@ window.editArticle = function(id){
   document.getElementById('article-prix').value = it.price || '';
   document.getElementById('article-fournisseur').value = it.fournisseur || '';
   document.getElementById('article-ean').value = it.ean || '';
+  document.getElementById('article-eanint').value = it.eanInt || '';
   document.getElementById('article-description').value = it.description || '';
   document.getElementById('article-photo-url').value = it.photo || '';
   document.getElementById('article-photo-preview').innerHTML = it.photo ? `<img src="${it.photo}" style="width:90px;height:90px;object-fit:cover;border-radius:10px">` : '';
   document.getElementById('variants-editor').innerHTML = '';
   (it.variants||[]).forEach(v=>{
     if(typeof v === 'string') window.addVariantRow(v, '', ''); // migration ancien format (texte simple)
-    else window.addVariantRow(v.name||'', v.ean||'', v.stock!=null?v.stock:'', v.photo||'', v.price!=null?v.price:'', v.reversement!=null?v.reversement:'');
+    else window.addVariantRow(v.name||'', v.ean||'', v.stock!=null?v.stock:'', v.photo||'', v.price!=null?v.price:'', v.reversement!=null?v.reversement:'', v.eanInt||'', !!v.labelPrinted);
   });
   document.getElementById('article-reversement').value = it.reversement!=null ? it.reversement : '';
   document.getElementById('article-online').checked = !!it.online;
@@ -1511,6 +1650,430 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.35 ================= */
+/* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
+const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
+/* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
+function eanNormalize(s){
+  const d = eanDigits(s);
+  if(/^\d{12}$/.test(d)) return '0' + d;
+  if(/^\d{13}$/.test(d) || /^\d{8}$/.test(d)) return d;
+  return '';
+}
+/* Chiffre de contrôle calculé sur les chiffres qui précèdent la clé (EAN-13 : 12 chiffres, EAN-8 : 7 chiffres) */
+function eanCheckOf(base){
+  const n = base.length + 1; let sum = 0;
+  for(let i = 0; i < base.length; i++) sum += parseInt(base[i], 10) * (((n - 2 - i) % 2 === 0) ? 3 : 1);
+  return (10 - sum % 10) % 10;
+}
+function eanValid(code){ return !!code && /^\d+$/.test(code) && (code.length === 13 || code.length === 8) && eanCheckOf(code.slice(0, -1)) === parseInt(code.slice(-1), 10); }
+const eanKey = s => eanNormalize(s) || String(s==null ? '' : s).trim();
+function eanMakeInt(n){ const base = '20' + String(n).padStart(10, '0'); return base + eanCheckOf(base); }
+/* Prochain numéro libre : plus grand code interne existant (articles + déclinaisons + champs en cours d'édition) + 1 */
+function eanNextInt(){
+  let max = 0;
+  const take = v => { const c = String(v||'').trim(); if(/^20\d{11}$/.test(c)){ const n = parseInt(c.slice(2, 12), 10); if(n > max) max = n; } };
+  articlesCache.items.forEach(it => { take(it.eanInt); (it.variants||[]).forEach(v => { if(v && typeof v === 'object') take(v.eanInt); }); });
+  document.querySelectorAll('#article-eanint, .vr-eanint').forEach(i => take(i.value));
+  return max + 1;
+}
+window.genEanInt = function(){
+  const inp = document.getElementById('article-eanint');
+  if(inp.value.trim() && !confirm('Remplacer le code interne actuel ?')) return;
+  inp.value = eanMakeInt(eanNextInt());
+};
+window.genEanIntRow = function(btn){
+  const inp = btn.closest('.variant-row-block').querySelector('.vr-eanint');
+  if(inp.value.trim() && !confirm('Remplacer le code interne actuel ?')) return;
+  inp.value = eanMakeInt(eanNextInt());
+};
+/* Codes déjà utilisés par un autre article (messages lisibles) */
+function eanFindDup(selfId, codes){
+  const wanted = new Set(codes.map(eanKey).filter(Boolean)), out = [], seen = new Set();
+  if(!wanted.size) return out;
+  articlesCache.items.forEach(it => {
+    if(it.id === selfId) return;
+    const check = (c, lbl) => { const k = eanKey(c); if(k && wanted.has(k) && !seen.has(k + lbl)){ seen.add(k + lbl); out.push(k + ' — ' + lbl); } };
+    check(it.ean, it.name); check(it.eanInt, it.name);
+    (it.variants||[]).forEach(v => { if(v && typeof v === 'object'){ check(v.ean, it.name + ' – ' + v.name); check(v.eanInt, it.name + ' – ' + v.name); } });
+  });
+  return out;
+}
+
+/* Unités = un article sans déclinaison, ou chaque déclinaison d'un article */
+function eanUnits(){
+  const out = [];
+  articlesCache.items.forEach(it => {
+    const hasV = it.variants && it.variants.length && typeof it.variants[0] === 'object';
+    if(hasV) it.variants.forEach((v, vi) => out.push({ key: it.id + '|' + vi, it, v, vi, src: v, name: it.name + ' – ' + v.name }));
+    else out.push({ key: it.id + '|-1', it, v: null, vi: -1, src: it, name: it.name });
+  });
+  return out;
+}
+window.eanGenerateMissing = async function(){
+  const st = document.getElementById('lbl-ean-status');
+  const todo = eanUnits().filter(u => !String(u.src.eanInt||'').trim());
+  if(!todo.length){ st.textContent = '✓ Tous les articles ont déjà un code interne.'; return; }
+  if(!confirm(`Générer un code interne pour ${todo.length} article(s) / déclinaison(s) sans code ?`)) return;
+  let n = eanNextInt();
+  todo.forEach(u => { u.src.eanInt = eanMakeInt(n++); u.src.labelPrinted = false; });
+  st.textContent = 'Enregistrement…';
+  try{ await persistArticlesDoc(); st.textContent = `✓ ${todo.length} code(s) interne(s) généré(s)`; }
+  catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
+  window.lblRender();
+};
+
+/* ---- Dessin EAN-13 / EAN-8 en vectoriel (jsPDF) ---- */
+const EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EAN_R = EAN_L.map(c => c.split('').map(b => b === '1' ? '0' : '1').join(''));
+const EAN_G = EAN_R.map(c => c.split('').reverse().join(''));
+const EAN_PAR = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanBits(code){
+  const d = code.split('').map(Number);
+  if(code.length === 8) return '101' + d.slice(0, 4).map(x => EAN_L[x]).join('') + '01010' + d.slice(4).map(x => EAN_R[x]).join('') + '101';
+  const par = EAN_PAR[d[0]];
+  return '101' + d.slice(1, 7).map((x, i) => par[i] === 'L' ? EAN_L[x] : EAN_G[x]).join('') + '01010' + d.slice(7).map(x => EAN_R[x]).join('') + '101';
+}
+function eanDraw(doc, code, x, y, mod, h){
+  const bits = eanBits(code);
+  doc.setFillColor(0, 0, 0);
+  for(let i = 0; i < bits.length;){
+    if(bits[i] !== '1'){ i++; continue; }
+    let j = i; while(j < bits.length && bits[j] === '1') j++;
+    doc.rect(x + i * mod, y, (j - i) * mod, h, 'F');
+    i = j;
+  }
+  return bits.length * mod;
+}
+const eanPretty = c => c.length === 13 ? c[0] + ' ' + c.slice(1, 7) + ' ' + c.slice(7) : c.slice(0, 4) + ' ' + c.slice(4);
+
+/* ---- Étiquettes Avery L7651 : 5 colonnes × 13 lignes, 38,1 × 21,2 mm ---- */
+const LBL = { cols: 5, rows: 13, w: 38.1, h: 21.2, px: 40.64, py: 21.2, x0: 4.72, y0: 10.7 };
+let lblFilter = 'todo', lblQ = '', lblSel = {};
+
+function lblUnits(){
+  return eanUnits().map(u => {
+    const sup = eanNormalize(u.src.ean), int = eanNormalize(u.src.eanInt);
+    const supOk = eanValid(sup), intOk = eanValid(int);
+    const code = supOk ? sup : (intOk ? int : '');
+    return Object.assign(u, {
+      code, kind: supOk ? 'fournisseur' : (intOk ? 'interne' : ''),
+      supBad: !!String(u.src.ean||'').trim() && !supOk,
+      printed: !!u.src.labelPrinted, cat: u.it.category || ''
+    });
+  });
+}
+function lblState(u){
+  if(!lblSel[u.key]) lblSel[u.key] = { on: !u.printed && !!u.code, qty: 1 };
+  return lblSel[u.key];
+}
+function lblVisible(units){
+  const q = normTxt(lblQ).split(/\s+/).filter(Boolean);
+  return units.filter(u => {
+    if(lblFilter === 'todo' && (u.printed || !u.code)) return false;
+    if(lblFilter === 'done' && !u.printed) return false;
+    if(lblFilter === 'nocode' && u.code) return false;
+    if(!q.length) return true;
+    const hay = normTxt([u.name, u.cat, u.src.ean, u.src.eanInt].join(' '));
+    return q.every(w => hay.includes(w));
+  });
+}
+window.lblSearch = function(v){ lblQ = v || ''; window.lblRender(); };
+window.lblSetFilter = function(f){
+  lblFilter = f;
+  document.querySelectorAll('#lbl-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.f === f));
+  window.lblRender();
+};
+window.lblSelect = function(mode){
+  const units = lblUnits();
+  (mode === 'todo' ? units : lblVisible(units)).forEach(u => {
+    const st = lblState(u);
+    if(mode === 'all') st.on = !!u.code; else if(mode === 'none') st.on = false; else st.on = !u.printed && !!u.code;
+  });
+  if(mode === 'todo') units.filter(u => u.printed || !u.code).forEach(u => lblState(u).on = false);
+  window.lblRender();
+};
+window.lblToggle = function(key, on){ if(lblSel[key]) lblSel[key].on = on; lblUpdateCount(); };
+window.lblQty = function(key, v){ if(lblSel[key]) lblSel[key].qty = Math.max(1, parseInt(v, 10) || 1); lblUpdateCount(); };
+function lblSelected(units){
+  const out = [];
+  units.forEach(u => { const st = lblSel[u.key]; if(st && st.on && u.code) for(let i = 0; i < st.qty; i++) out.push(u); });
+  return out;
+}
+function lblUpdateCount(){
+  const n = lblSelected(lblUnits()).length, start = Math.min(65, Math.max(1, parseInt(document.getElementById('lbl-start').value, 10) || 1));
+  const sheets = n ? Math.ceil((n + start - 1) / 65) : 0;
+  document.getElementById('lbl-count').textContent = `${n} étiquette(s) sélectionnée(s) → ${sheets} feuille(s)`;
+}
+window.lblRender = function(){
+  const box = document.getElementById('lbl-list');
+  if(!box) return;
+  const units = lblUnits(), missing = units.filter(u => !String(u.src.eanInt||'').trim()).length, bad = units.filter(u => u.supBad).length;
+  document.getElementById('lbl-ean-info').innerHTML = `${units.length} article(s) / déclinaison(s) · <b>${missing}</b> sans code interne${bad ? ` · <span style="color:var(--red)">${bad} code(s) fournisseur invalide(s) (l'étiquette utilisera le code interne)</span>` : ''}`;
+  const shown = lblVisible(units);
+  if(!units.length){ box.innerHTML = '<div class="empty-msg">Aucun article enregistré.</div>'; lblUpdateCount(); return; }
+  if(!shown.length){ box.innerHTML = '<div class="empty-msg">Rien à afficher pour ce filtre.</div>'; lblUpdateCount(); return; }
+  box.innerHTML = shown.map(u => {
+    const st = lblState(u);
+    const kind = u.kind === 'fournisseur' ? '<span class="badge" style="background:#e8f0fe;color:#1a56b0">fournisseur</span>' : u.kind === 'interne' ? '<span class="badge" style="background:var(--violet-wash);color:var(--violet)">interne</span>' : '<span class="badge" style="background:#fde7e7;color:#b3261e">pas de code</span>';
+    return `<div class="lbl-row">
+      <input type="checkbox" style="width:auto" ${st.on ? 'checked' : ''} ${u.code ? '' : 'disabled'} onchange="window.lblToggle('${u.key}', this.checked)">
+      <div class="lbl-name">${ndfEsc(u.name)} ${u.printed ? '<span style="color:#2e9e6b;font-size:12px">✅ imprimée</span>' : ''}</div>
+      <div class="lbl-cat">${ndfEsc(u.cat)}</div>
+      <div class="lbl-code">${u.code ? ndfEsc(u.code) : '—'} ${kind}</div>
+      <input class="lbl-qty" type="number" min="1" step="1" value="${st.qty}" ${u.code ? '' : 'disabled'} title="Nombre d'étiquettes" onchange="window.lblQty('${u.key}', this.value)">
+    </div>`;
+  }).join('');
+  lblUpdateCount();
+};
+
+/* Réduit le logo (PNG) pour ne pas alourdir le PDF */
+function lblLogoSmall(dataUrl){
+  return new Promise(res => {
+    if(!dataUrl) return res(null);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const r = Math.min(1, 260 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res({ data: c.toDataURL('image/png'), w: c.width, h: c.height });
+      }catch(e){ res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = dataUrl;
+  });
+}
+/* Texte ajusté à la largeur : réduit la taille puis tronque avec « … » */
+function lblFit(doc, text, maxW, sizes, maxLines){
+  for(const sz of sizes){
+    doc.setFontSize(sz);
+    const lines = doc.splitTextToSize(text, maxW);
+    if(lines.length <= maxLines) return { lines, size: sz };
+  }
+  const sz = sizes[sizes.length - 1]; doc.setFontSize(sz);
+  const lines = doc.splitTextToSize(text, maxW).slice(0, maxLines);
+  let l = lines[maxLines - 1];
+  while(l.length > 1 && doc.getTextWidth(l + '…') > maxW) l = l.slice(0, -1);
+  lines[maxLines - 1] = l.trimEnd() + '…';
+  return { lines, size: sz };
+}
+function lblDraw(doc, x, y, name, cat, code, logo){
+  const W = LBL.w, pad = 1.6;
+  let tx = x + pad, tw = W - 2 * pad;
+  if(logo){
+    const k = Math.min(5.4 / logo.w, 5.4 / logo.h), lw = logo.w * k, lh = logo.h * k;
+    doc.addImage(logo.data, 'PNG', x + pad + (5.4 - lw) / 2, y + 1.0 + (5.4 - lh) / 2, lw, lh, 'lvlogo');
+    tx = x + pad + 6.4; tw = W - pad - 6.4 - pad;
+  }
+  doc.setTextColor(25, 25, 25); doc.setFont('helvetica', 'bold');
+  const f = lblFit(doc, name, tw, [7, 6.5, 6, 5.5], 2), lh = f.size * 0.3528 * 1.1;
+  const blockH = lh * f.lines.length, top = y + 1.0 + (5.4 - blockH) / 2 + f.size * 0.3528 * 0.85;
+  doc.setFontSize(f.size);
+  f.lines.forEach((l, i) => doc.text(l, tx, Math.max(y + 1.0 + f.size * 0.3528 * 0.85, top) + i * lh));
+  const bw = (code.length === 8 ? 67 : 95) * 0.30;
+  eanDraw(doc, code, x + (W - bw) / 2, y + 7.0, 0.30, 8.0);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(0, 0, 0);
+  doc.text(eanPretty(code), x + W / 2, y + 17.7, { align: 'center' });
+  if(cat){
+    doc.setTextColor(110, 110, 110);
+    const c = lblFit(doc, cat, W - 2 * pad, [5.5, 5], 1);
+    doc.setFontSize(c.size); doc.text(c.lines[0], x + W / 2, y + 20.2, { align: 'center' });
+  }
+  doc.setTextColor(0, 0, 0);
+}
+function lblCell(p, ox, oy){ const c = p % LBL.cols, r = Math.floor(p / LBL.cols); return [LBL.x0 + ox + c * LBL.px, LBL.y0 + oy + r * LBL.py]; }
+function lblParams(){
+  const num = (id, d) => { const v = parseFloat(String(document.getElementById(id).value).replace(',', '.')); return isNaN(v) ? d : v; };
+  return { start: Math.min(65, Math.max(1, Math.round(num('lbl-start', 1)))), ox: num('lbl-ox', 0), oy: num('lbl-oy', 0), withLogo: document.getElementById('lbl-logo').checked };
+}
+async function lblLoadLogo(withLogo){
+  if(!withLogo) return null;
+  try{ return await lblLogoSmall(await ndfLoadLogo(NDF_ENT.zen.logo)); }catch(e){ return null; }
+}
+window.lblGenerate = async function(){
+  const st = document.getElementById('lbl-status');
+  const sel = lblSelected(lblUnits());
+  if(!sel.length){ alert("Coche au moins un produit (avec un code)."); return; }
+  const P = lblParams();
+  st.textContent = 'Génération…';
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const logo = await lblLoadLogo(P.withLogo);
+    let pos = P.start - 1;
+    sel.forEach(u => {
+      if(pos > 0 && pos % 65 === 0) doc.addPage();
+      const [x, y] = lblCell(pos % 65, P.ox, P.oy);
+      lblDraw(doc, x, y, u.name, u.cat, u.code, logo);
+      pos++;
+    });
+    const d = new Date(), stamp = `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
+    doc.save(`Etiquettes-L7651_${stamp}_${sel.length}.pdf`);
+    if(document.getElementById('lbl-mark').checked){
+      const done = new Set(sel.map(u => u.key));
+      lblUnits().forEach(u => { if(done.has(u.key)){ u.src.labelPrinted = true; lblSel[u.key] = { on: false, qty: 1 }; } });
+      try{ await persistArticlesDoc(); }catch(e){ alert('PDF généré, mais le marquage « imprimée » a échoué : ' + e.message); }
+    }
+    st.textContent = `✓ PDF généré : ${sel.length} étiquette(s)`;
+    window.lblRender();
+  }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
+};
+/* Planche test : cadres des 65 étiquettes + quelques étiquettes d'exemple, pour comparer avec une vraie planche à contre-jour */
+window.lblTestSheet = async function(){
+  const st = document.getElementById('lbl-status'), P = lblParams();
+  st.textContent = 'Génération…';
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const logo = await lblLoadLogo(P.withLogo);
+    doc.setDrawColor(190, 190, 190); doc.setLineWidth(0.15);
+    for(let p = 0; p < 65; p++){ const [x, y] = lblCell(p, P.ox, P.oy); doc.roundedRect(x, y, LBL.w, LBL.h, 1.5, 1.5, 'S'); }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(90, 90, 90);
+    doc.text('Planche test L7651 — imprimer à 100 % (pas « ajuster à la page »), puis superposer à contre-jour sur une vraie planche.', 10, 7);
+    const sample = [['Bracelet perles – Rose', 'Bijoux', eanMakeInt(1)], ['Encens vanille', 'Encens', '9782123456780'], ['Peluche Dr Livin – Grand modèle bleu', 'Peluches', eanMakeInt(3)], ['Pierre roulée', 'Minéraux', eanMakeInt(4)], ['Les News de Phil', 'Livres', '9782123456780']];
+    sample.forEach((s, i) => { const [x, y] = lblCell(i, P.ox, P.oy); lblDraw(doc, x, y, s[0], s[1], s[2], logo); });
+    doc.save('Planche-test-L7651.pdf');
+    st.textContent = '✓ Planche test générée';
+  }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
+};
+
+/* ---- Inventaire : un comptage = { startedAt, counts:{clé:n}, order:[clés], validatedAt?, before? } ---- */
+const INV_LS = 'lv_inventaire_en_cours';
+let inv = null, invLast = null;
+function invSave(){ try{ if(inv && !inv.validatedAt) localStorage.setItem(INV_LS, JSON.stringify(inv)); else localStorage.removeItem(INV_LS); }catch(e){} }
+function invLoad(){ try{ const s = localStorage.getItem(INV_LS); if(s) inv = JSON.parse(s); }catch(e){ inv = null; } }
+function invStart(){ inv = { startedAt: new Date().toISOString(), counts: {}, order: [] }; invLast = null; invSave(); }
+function invUnit(key){
+  const [id, vi] = key.split('|'), it = articlesCache.items.find(x => x.id === id);
+  if(!it) return null;
+  const idx = parseInt(vi, 10), v = idx >= 0 && it.variants && typeof it.variants[idx] === 'object' ? it.variants[idx] : null;
+  if(idx >= 0 && !v) return null;
+  const src = v || it;
+  return { key, it, v, idx, src, name: it.name + (v ? ' – ' + v.name : ''), cat: it.category || '', tracked: !!it.trackStock, theo: src.stock != null ? src.stock : 0, code: eanNormalize(src.ean) || eanNormalize(src.eanInt) || String(src.ean || src.eanInt || '') };
+}
+function invFind(code){
+  const k = eanKey(code);
+  if(!k) return null;
+  for(const u of eanUnits()){ if(eanKey(u.src.ean) === k || eanKey(u.src.eanInt) === k) return u.key; }
+  return null;
+}
+window.invScanKey = function(ev){
+  if(ev.key !== 'Enter') return;
+  ev.preventDefault();
+  const inp = document.getElementById('inv-scan'), val = inp.value.trim(); inp.value = '';
+  if(!val) return;
+  if(!inv || inv.validatedAt) invStart();
+  const key = invFind(val), msg = document.getElementById('inv-msg');
+  if(!key){ invLast = null; msg.innerHTML = `<span style="color:var(--red);font-weight:600">❌ Code inconnu : ${ndfEsc(val)}</span> — ce produit n'a pas ce code (vérifie la fiche article).`; return; }
+  if(!(key in inv.counts)){ inv.counts[key] = 0; inv.order.unshift(key); }
+  inv.counts[key]++; invLast = key; invSave(); window.invRender();
+  inp.focus();
+};
+window.invSet = function(key, v){
+  if(!inv) return;
+  const n = Math.max(0, parseInt(v, 10) || 0);
+  inv.counts[key] = n; invSave(); window.invRender();
+};
+window.invRemove = function(key){
+  if(!inv) return;
+  delete inv.counts[key]; inv.order = inv.order.filter(k => k !== key);
+  if(invLast === key) invLast = null;
+  invSave(); window.invRender();
+};
+window.invNew = function(){
+  if(inv && inv.order.length && !inv.validatedAt && !confirm('Abandonner le comptage en cours ?')) return;
+  invStart(); document.getElementById('inv-msg').innerHTML = ''; document.getElementById('inv-status').textContent = '';
+  window.invRender(); document.getElementById('inv-scan').focus();
+};
+window.invRender = function(){
+  if(!document.getElementById('inv-table')) return;
+  if(!inv) invLoad();
+  const box = document.getElementById('inv-table'), stats = document.getElementById('inv-stats');
+  const keys = inv ? inv.order.filter(k => invUnit(k)) : [];
+  const total = keys.reduce((a, k) => a + (inv.counts[k] || 0), 0);
+  stats.textContent = inv ? `— ${keys.length} produit(s) · ${total} pièce(s)${inv.validatedAt ? ' · ✅ validé' : ''}` : '';
+  const msg = document.getElementById('inv-msg');
+  if(invLast && invUnit(invLast) && inv){
+    const u = invUnit(invLast), c = inv.counts[invLast] || 0;
+    msg.innerHTML = `<div style="padding:10px 12px;background:#eaf6ee;border-radius:10px"><b>${ndfEsc(u.name)}</b> <span style="color:#888">· ${ndfEsc(u.cat)}</span><br>Compté : <b style="font-size:20px">${c}</b> · stock actuel : ${u.tracked ? u.theo : '<i>non suivi</i>'}</div>`;
+  }
+  const onlyDiff = document.getElementById('inv-only-diff').checked;
+  const rows = keys.map(k => { const u = invUnit(k), c = inv.counts[k] || 0, diff = u.tracked ? c - u.theo : null; return { k, u, c, diff }; })
+    .filter(r => !onlyDiff || (r.diff !== null && r.diff !== 0) || r.diff === null);
+  if(!rows.length){ box.innerHTML = '<div class="empty-msg">' + (keys.length ? 'Aucun écart.' : 'Aucun produit scanné.') + '</div>'; }
+  else box.innerHTML = `<table class="inv-table"><thead><tr><th>Produit</th><th>Famille</th><th>Code</th><th>Stock actuel</th><th>Compté</th><th>Écart</th><th></th></tr></thead><tbody>` +
+    rows.map(r => {
+      const dtxt = r.diff === null ? '<span style="color:#999">non suivi</span>' : r.diff === 0 ? '<span style="color:#2e9e6b">0</span>' : `<b style="color:${r.diff > 0 ? '#2e7d32' : 'var(--red)'}">${r.diff > 0 ? '+' : ''}${r.diff}</b>`;
+      return `<tr><td>${ndfEsc(r.u.name)}</td><td>${ndfEsc(r.u.cat)}</td><td style="font-family:monospace;font-size:12px">${ndfEsc(r.u.code)}</td><td>${r.u.tracked ? r.u.theo : '—'}</td><td><input class="inv-n" type="number" min="0" step="1" value="${r.c}" onchange="window.invSet('${r.k}', this.value)"></td><td>${dtxt}</td><td><button class="icon-btn del" onclick="window.invRemove('${r.k}')" title="Retirer">✕</button></td></tr>`;
+    }).join('') + '</tbody></table>';
+  /* Produits suivis non comptés */
+  const counted = new Set(keys), unc = eanUnits().filter(u => u.it.trackStock && !counted.has(u.key));
+  const ub = document.getElementById('inv-uncounted-box');
+  ub.style.display = (inv && keys.length && unc.length) ? '' : 'none';
+  document.getElementById('inv-uncounted-sum').textContent = `${unc.length} produit(s) suivi(s) non compté(s)`;
+  document.getElementById('inv-uncounted-list').innerHTML = unc.slice(0, 300).map(u => ndfEsc(u.name) + ' (stock ' + (u.src.stock != null ? u.src.stock : 0) + ')').join('<br>') + (unc.length > 300 ? '<br>…' : '');
+};
+window.invValidate = async function(){
+  const st = document.getElementById('inv-status');
+  if(!inv || !inv.order.length){ alert('Aucun produit compté.'); return; }
+  if(inv.validatedAt){ alert('Cet inventaire est déjà validé. Lance un nouvel inventaire.'); return; }
+  const keys = inv.order.filter(k => invUnit(k)), setTrack = document.getElementById('inv-opt-track').checked, zero = document.getElementById('inv-opt-zero').checked;
+  const counted = new Set(keys), unc = zero ? eanUnits().filter(u => u.it.trackStock && !counted.has(u.key)) : [];
+  const nChanged = keys.filter(k => { const u = invUnit(k); return !u.tracked || (inv.counts[k] || 0) !== u.theo; }).length;
+  if(!confirm(`Mettre à jour le stock de ${keys.length} produit(s) (${nChanged} modifié(s))${unc.length ? ` et remettre ${unc.length} produit(s) non compté(s) à 0` : ''} ?`)) return;
+  inv.before = {};
+  keys.forEach(k => { const u = invUnit(k); inv.before[k] = u.tracked ? u.theo : null; });
+  keys.forEach(k => {
+    const u = invUnit(k), n = inv.counts[k] || 0;
+    if(!u.tracked && !setTrack) return;
+    if(!u.tracked){ u.it.trackStock = true; }
+    u.src.stock = n;
+    if(u.v) u.it.stock = null;
+  });
+  unc.forEach(u => { inv.before[u.key] = u.src.stock != null ? u.src.stock : 0; u.src.stock = 0; });
+  inv.zeroed = unc.map(u => u.key);
+  st.textContent = 'Enregistrement…';
+  try{
+    await persistArticlesDoc();
+    inv.validatedAt = new Date().toISOString(); invSave();
+    st.textContent = `✓ Stock mis à jour (${keys.length} produit(s)${unc.length ? ', ' + unc.length + ' remis à 0' : ''}). Tu peux générer le PDF récapitulatif.`;
+    window.invRender();
+  }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
+};
+window.invPdf = function(){
+  if(!inv || !inv.order.length){ alert('Aucun produit compté.'); return; }
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const PW = doc.internal.pageSize.getWidth(), when = new Date(inv.validatedAt || inv.startedAt);
+  const dmy = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  doc.setFillColor(107, 63, 160); doc.rect(0, 0, PW, 26, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('Inventaire Lylou-Vely', 14, 12);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.text(`${dmy(when)} · ${inv.validatedAt ? 'validé, stock mis à jour' : 'comptage non validé'}`, 14, 19);
+  const keys = inv.order.filter(k => invUnit(k));
+  const rows = keys.map(k => {
+    const u = invUnit(k), c = inv.counts[k] || 0, before = inv.before && k in inv.before ? inv.before[k] : (u.tracked ? u.theo : null);
+    const diff = before === null ? null : c - before;
+    return [u.name, u.cat, u.code, before === null ? '—' : String(before), String(c), diff === null ? '—' : (diff > 0 ? '+' : '') + diff];
+  });
+  const tot = keys.reduce((a, k) => a + (inv.counts[k] || 0), 0);
+  doc.autoTable({
+    startY: 32,
+    head: [['Produit', 'Famille', 'Code', 'Stock avant', 'Compté', 'Écart']],
+    body: rows,
+    foot: [[{ content: `${keys.length} produit(s)`, colSpan: 4 }, String(tot), '']],
+    headStyles: { fillColor: [107, 63, 160], textColor: 255, fontSize: 8.5 },
+    footStyles: { fillColor: [240, 234, 248], textColor: [107, 63, 160], fontStyle: 'bold' },
+    styles: { fontSize: 8 }, columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right', fontStyle: 'bold' } },
+    margin: { left: 14, right: 14 }, theme: 'grid'
+  });
+  if(inv.zeroed && inv.zeroed.length){
+    doc.setFontSize(8); doc.setTextColor(90, 90, 90);
+    doc.text(`${inv.zeroed.length} produit(s) suivi(s) non comptés ont été remis à 0.`, 14, doc.lastAutoTable.finalY + 8);
+  }
+  doc.save(`Inventaire_${dmy(when).replace(/\//g, '-')}.pdf`);
+};
+
 /* ---- Recherche / filtres (articles & catégories) ---- */
 const normTxt = v => String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 let artSearchQ = '', artFilter = 'all', catSearchQ = '';
@@ -1525,8 +2088,8 @@ function articleMatches(it){
   if(artFilter==='hidden' && it.online) return false;
   if(artFilter==='low' && !isLowStock(it)) return false;
   if(!artSearchQ) return true;
-  const vs = (it.variants||[]).map(v=> typeof v==='object' ? [v.name,v.ean].join(' ') : v).join(' ');
-  const hay = normTxt([it.name,it.category,it.fournisseur,it.ean,vs].join(' '));
+  const vs = (it.variants||[]).map(v=> typeof v==='object' ? [v.name,v.ean,v.eanInt].join(' ') : v).join(' ');
+  const hay = normTxt([it.name,it.category,it.fournisseur,it.ean,it.eanInt,vs].join(' '));
   return normTxt(artSearchQ).split(/\s+/).every(w=>hay.includes(w));
 }
 window.onArtSearch = function(v, clear){
@@ -1601,7 +2164,7 @@ function renderArticlesList(){
         }
         const priceTag = (v.price!=null) ? ` · <b>${v.price.toFixed(2).replace('.',',')} €</b>` : '';
         const asblTag = (v.reversement>0) ? ` · 🐾 ${v.reversement.toFixed(2).replace('.',',')} € reversés` : '';
-        return `🎨 ${v.name}${v.ean?' · '+v.ean:''}${priceTag}${asblTag}${it.trackStock?tag:''}`;
+        return `🎨 ${v.name}${v.ean?' · '+v.ean:''}${v.eanInt?' · 🔖 '+v.eanInt:''}${priceTag}${asblTag}${it.trackStock?tag:''}`;
       }).join('<br>') + `</div>`;
     } else if(it.variants && it.variants.length){
       // Ancien format (texte simple), pas encore migré
@@ -1620,7 +2183,7 @@ function renderArticlesList(){
         ${it.fav ? `<span class="badge" style="background:#fff4d6;color:#8a6a1f">⭐ Favori</span>` : ''}
         ${it.promo ? `<span class="badge" style="background:#fde7e7;color:#b3261e">🏷️ Promo ${it.promo.type==='euro' ? '−'+Number(it.promo.value).toFixed(2).replace('.',',')+' €' : '−'+it.promo.value+' %'}</span>` : ''}
         <div class="nom">${it.name}</div>
-        <div class="meta">${prixTxt}${it.fournisseur ? ' · 🏭 '+it.fournisseur : ''}${it.ean ? ' · '+it.ean : ''}${(!hasVariants && it.reversement>0) ? ' · 🐾 '+it.reversement.toFixed(2).replace('.',',')+' € reversés' : ''}${stockTxt}</div>
+        <div class="meta">${prixTxt}${it.fournisseur ? ' · 🏭 '+it.fournisseur : ''}${it.ean ? ' · '+it.ean : ''}${it.eanInt ? ' · 🔖 '+it.eanInt : ''}${(!hasVariants && it.reversement>0) ? ' · 🐾 '+it.reversement.toFixed(2).replace('.',',')+' € reversés' : ''}${stockTxt}</div>
         ${variantsTxt}
       </div>
       <div class="actions">
