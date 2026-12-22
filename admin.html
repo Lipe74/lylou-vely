@@ -169,7 +169,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.36</div>
+    <div class="build-tag">Build 7.37</div>
   </div>
 </div>
 
@@ -177,7 +177,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.36</div>
+    <div class="brand-sub">Espace Admin · Build 7.37</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -197,7 +197,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.36</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.37</div>
     </div>
   </div>
 
@@ -464,6 +464,21 @@
           <button class="btn btn-ghost" onclick="window.lblTestSheet()">🧪 Planche test</button>
         </div>
         <div id="lbl-status" style="font-size:13px;color:#888;margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Listing papier</h3>
+        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec leurs codes, à imprimer sur papier normal. Indépendant des cases cochées ci-dessous : rien n'est marqué « imprimé ».</p>
+        <div class="form-group">
+          <label>Famille</label>
+          <select id="lst-cat"><option value="">Toutes les familles</option></select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="lst-bar" style="width:auto">
+          <label style="margin:0">Avec un petit code-barres sur chaque ligne</label>
+        </div>
+        <button class="btn btn-primary" onclick="window.lstGenerate()">📄 Générer le listing (PDF A4)</button>
+        <div id="lst-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
 
       <div class="card">
@@ -1688,7 +1703,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.36 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.37 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -1849,6 +1864,12 @@ window.lblRender = function(){
   const box = document.getElementById('lbl-list');
   if(!box) return;
   const units = lblUnits(), missing = units.filter(u => !String(u.src.eanInt||'').trim()).length, bad = units.filter(u => u.supBad).length;
+  const lc = document.getElementById('lst-cat');
+  if(lc){
+    const keep = lc.value, cats = [...new Set(units.map(u => u.cat || ''))].sort((a, b) => (a || '\uffff').localeCompare(b || '\uffff', 'fr'));
+    lc.innerHTML = '<option value="">Toutes les familles</option>' + cats.map(c => `<option value="${ndfEsc(c)}|">${ndfEsc(c || 'Sans famille')}</option>`).join('');
+    lc.value = [...lc.options].some(o => o.value === keep) ? keep : '';
+  }
   document.getElementById('lbl-ean-info').innerHTML = `${units.length} article(s) / déclinaison(s) · <b>${missing}</b> sans code interne${bad ? ` · <span style="color:var(--red)">${bad} code(s) fournisseur invalide(s) (l'étiquette utilisera le code interne)</span>` : ''}`;
   const shown = lblVisible(units);
   if(!units.length){ box.innerHTML = '<div class="empty-msg">Aucun article enregistré.</div>'; lblUpdateCount(); return; }
@@ -1975,6 +1996,69 @@ window.lblTestSheet = async function(){
     sample.forEach((s, i) => { const [x, y] = lblCell(i, P.ox, P.oy); lblDraw(doc, x, y, s[0], s[1], s[2], logo); });
     doc.save('Planche-test-L7651.pdf');
     st.textContent = '✓ Planche test générée';
+  }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
+};
+
+/* ---- Listing papier (PDF A4) : produits groupés par famille, avec leurs codes ---- */
+window.lstGenerate = function(){
+  const st = document.getElementById('lst-status');
+  const catSel = document.getElementById('lst-cat').value, withBar = document.getElementById('lst-bar').checked;
+  const wantCat = catSel ? catSel.slice(0, -1) : null;
+  const units = eanUnits().filter(u => wantCat === null || (u.it.category || '') === wantCat)
+    .sort((a, b) => (a.it.category || '\uffff').localeCompare(b.it.category || '\uffff', 'fr') || a.name.localeCompare(b.name, 'fr'));
+  if(!units.length){ alert('Aucun produit à lister.'); return; }
+  try{
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+    const d = new Date(), dmy = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    doc.setFillColor(107, 63, 160); doc.rect(0, 0, PW, 24, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Listing des produits — Lylou-Vely', 12, 11);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(`${dmy} · ${units.length} article(s) / déclinaison(s)${wantCat !== null ? ' · ' + (wantCat || 'Sans famille') : ''}`, 12, 18);
+    const nCols = withBar ? 6 : 5, secIdx = new Set(), meta = [], body = [];
+    const money = v => (v == null || v === '' || isNaN(v) || Number(v) === 0) ? '—' : Number(v).toFixed(2).replace('.', ',') + ' €';
+    let lastCat = null;
+    units.forEach(u => {
+      const cat = u.it.category || '';
+      if(cat !== lastCat){
+        lastCat = cat;
+        const n = units.filter(x => (x.it.category || '') === cat).length;
+        secIdx.add(body.length); meta.push(null);
+        body.push([{ content: `${cat || 'Sans famille'}  (${n})`, colSpan: nCols, styles: { fillColor: [240, 234, 248], textColor: [107, 63, 160], fontStyle: 'bold' } }]);
+      }
+      const int = String(u.src.eanInt || '').trim(), sup = String(u.src.ean || '').trim();
+      const price = u.v && u.v.price != null ? u.v.price : u.it.price;
+      const stock = u.it.trackStock ? String(u.src.stock != null ? u.src.stock : 0) : '—';
+      const code = eanValid(eanNormalize(int)) ? eanNormalize(int) : (eanValid(eanNormalize(sup)) ? eanNormalize(sup) : '');
+      meta.push(code);
+      const row = [u.name, int || '—', sup || '—', money(price), stock];
+      if(withBar) row.push('');
+      body.push(row);
+    });
+    const head = ['Produit', 'Code interne', 'Code fournisseur / ISBN', 'Prix', 'Stock'].concat(withBar ? ['Code-barres'] : []);
+    doc.autoTable({
+      startY: 30, head: [head], body,
+      headStyles: { fillColor: [107, 63, 160], textColor: 255, fontSize: 8 },
+      styles: { fontSize: 8, cellPadding: 1.6, valign: 'middle' },
+      columnStyles: withBar
+        ? { 0: { cellWidth: 56 }, 1: { cellWidth: 25, font: 'courier', fontSize: 7.5 }, 2: { cellWidth: 25, font: 'courier', fontSize: 7.5 }, 3: { cellWidth: 17, halign: 'right' }, 4: { cellWidth: 13, halign: 'right' }, 5: { cellWidth: 30 } }
+        : { 0: { cellWidth: 70 }, 1: { cellWidth: 32, font: 'courier' }, 2: { cellWidth: 38, font: 'courier' }, 3: { cellWidth: 24, halign: 'right' }, 4: { cellWidth: 18, halign: 'right' } },
+      margin: { left: 12, right: 12, top: 14, bottom: 14 }, theme: 'grid',
+      didParseCell: h => { if(withBar && h.section === 'body' && !secIdx.has(h.row.index) && meta[h.row.index]) h.cell.styles.minCellHeight = 9.5; },
+      didDrawCell: h => {
+        if(!(withBar && h.section === 'body' && h.column.index === 5 && !secIdx.has(h.row.index))) return;
+        const code = meta[h.row.index]; if(!code) return;
+        const bw = (code.length === 8 ? 67 : 95) * 0.24;
+        eanDraw(doc, code, h.cell.x + (h.cell.width - bw) / 2, h.cell.y + 1.4, 0.24, h.cell.height - 2.8);
+      }
+    });
+    const n = doc.getNumberOfPages();
+    for(let i = 1; i <= n; i++){
+      doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 120);
+      doc.text(`Lylou-Vely · ${dmy} · page ${i}/${n}`, PW / 2, PH - 7, { align: 'center' });
+    }
+    doc.save(`Listing-produits_${dmy.replace(/\//g, '-')}${wantCat ? '_' + ndfSlug(wantCat) : ''}.pdf`);
+    st.textContent = `✓ Listing généré (${units.length} ligne(s))`;
   }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
 };
 
