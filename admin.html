@@ -36,10 +36,13 @@
   .sidebar{width:230px;flex-shrink:0;background:linear-gradient(180deg,var(--violet) 0%,var(--violet-d) 100%);color:#fff;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
   .sidebar .brand{font-family:'Cormorant Garamond',serif;font-size:26px;text-align:center;margin-bottom:2px}
   .sidebar .brand-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;text-align:center;opacity:.7;margin-bottom:28px}
-  .nav-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;color:#fff;text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:4px;background:none;border:none;width:100%;text-align:left;font-family:'Jost',sans-serif;opacity:.85;transition:background .15s,opacity .15s}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;color:#fff;text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:4px;background:none;border:none;width:100%;text-align:left;font-family:'Jost',sans-serif;opacity:.85;transition:background .15s,opacity .15s}
   .nav-item:hover{background:rgba(255,255,255,.1);opacity:1}
   .nav-item.active{background:rgba(255,255,255,.18);opacity:1}
-  .nav-item .ic{font-size:17px;width:20px;text-align:center}
+  .nav-item .ic{font-size:16px;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+  .nc-p .ic{background:#F4C0D1}.nc-a .ic{background:#FAC775}.nc-w .ic{background:#B5D4F4}
+  .nav-section{border-left:4px solid transparent;padding-left:8px}
+  .ns-p{border-left-color:#F4C0D1}.ns-a{border-left-color:#FAC775}.ns-w{border-left-color:#B5D4F4}
   .nav-section{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;opacity:.6;margin:16px 6px 6px;font-weight:600}
   .nav-section:first-of-type{margin-top:0}
   .nav-section{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
@@ -70,10 +73,23 @@
 
   .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
   .form-group{margin-bottom:14px}
-  .variant-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
-  .variant-row input{padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px}
-  .variant-row .vr-name{flex:2}
-  .variant-row .vr-ean{flex:2}
+  .variant-row{display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:6px}
+  .variant-row input,.vr-codes input,.vr-depgrid input{padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;width:100%}
+  .vr-f label{display:block;font-size:11px;color:#777;margin:0 0 3px;font-weight:500}
+  .vr-codes{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px;align-items:end}
+  .vr-eanbox{display:flex;gap:6px;align-items:center}
+  .vr-eanbox button{white-space:nowrap}
+  .vr-sub{font-size:11px;color:#777;margin:10px 0 4px;font-weight:500}
+  .vr-depgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  @media(max-width:560px){.variant-row{grid-template-columns:1fr 1fr auto}.variant-row .vr-fn{grid-column:1/-1}.vr-codes{grid-template-columns:1fr}}
+  .art-options{border:1.5px solid #eee;border-radius:12px;margin-bottom:14px;background:#fff}
+  .art-options>summary{cursor:pointer;padding:12px 14px;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .art-options>summary::-webkit-details-marker{display:none}
+  .art-options>summary::before{content:'▸';display:inline-block;transition:transform .15s}
+  .art-options[open]>summary::before{transform:rotate(90deg)}
+  .art-options-sum{font-weight:400;font-size:12px;color:#888}
+  .art-options[open] .art-options-sum{display:none}
+  .art-options-body{padding:4px 14px 2px}
   .lbl-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #eee;font-size:13px}
   .lbl-row .lbl-name{flex:3;min-width:0}
   .lbl-row .lbl-cat{flex:1.2;color:#888;font-size:12px}
@@ -84,8 +100,7 @@
   .inv-table th{text-align:left;padding:6px 4px;border-bottom:2px solid #ddd;font-size:12px;color:#777}
   .inv-table td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:middle}
   .inv-table input.inv-n{width:64px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
-  .variant-row .vr-stock{flex:1;text-align:right}
-  .variant-row .vr-price{flex:1;text-align:right}
+  .variant-row .vr-stock,.variant-row .vr-price,.vr-depgrid input{text-align:right}
   .variant-asbl-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#666}
   .variant-asbl-row input{width:90px;padding:6px 8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;text-align:right}
   .variant-row .vr-rm{color:var(--red);font-size:18px;padding:4px 8px;cursor:pointer;border:none;background:none}
@@ -135,8 +150,6 @@
   .stars{color:var(--gold);letter-spacing:1px}
   .empty-msg{color:var(--muted);font-size:13.5px;text-align:center;padding:20px}
 
-  .iframe-wrap{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(198,40,40,.08);height:calc(100vh - 130px)}
-  .iframe-wrap iframe{width:100%;height:100%;border:none}
 
   /* Mobile */
   .burger-admin{display:none}
@@ -151,7 +164,6 @@
     .logout-btn{width:auto;padding:9px 14px}
     .main{padding:18px}
     .form-row{grid-template-columns:1fr}
-    .iframe-wrap{height:calc(100vh - 210px)}
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -169,7 +181,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.38</div>
+    <div class="build-tag">Build 7.39</div>
   </div>
 </div>
 
@@ -177,27 +189,27 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.38</div>
+    <div class="brand-sub">Espace Admin · Build 7.39</div>
 
-    <div class="nav-section">🛍️ Lylou-Vely</div>
-    <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
-    <button class="nav-item" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories &amp; dépôts</button>
-    <button class="nav-item" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
-    <button class="nav-item" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
-    <button class="nav-item" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
-    <div class="nav-section">💼 Administration</div>
-    <button class="nav-item" data-panel="caisse" onclick="window.showPanel('caisse')"><span class="ic">🛒</span> Caisse</button>
+    <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
+    <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
+    <button class="nav-item nc-p" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories</button>
+    <button class="nav-item nc-p" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
+    <button class="nav-item nc-p" data-panel="depots" onclick="window.showPanel('depots')"><span class="ic">🧸</span> Dépôts</button>
+    <button class="nav-item nc-p" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
+    <button class="nav-item nc-p" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
+    <div class="nav-section ns-a">💼 Administration</div>
+    <button class="nav-item nc-a" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
+    <button class="nav-item nc-a" data-panel="notedfrais" onclick="window.showPanel('notedfrais')"><span class="ic">🧾</span> Note de frais</button>
+    <button class="nav-item nc-a" data-panel="tickets" onclick="window.showPanel('tickets')"><span class="ic">🎟️</span> Tickets Lylou-Vely</button>
     <!-- Etsy masqué (Build 7.17) : <button class="nav-item" data-panel="etsy" onclick="window.showPanel('etsy')"><span class="ic">📄</span> Etsy → PDF</button> -->
-    <button class="nav-item" data-panel="notedfrais" onclick="window.showPanel('notedfrais')"><span class="ic">🧾</span> Note de frais</button>
-    <button class="nav-item" data-panel="tickets" onclick="window.showPanel('tickets')"><span class="ic">🎟️</span> Tickets Lylou-Vely</button>
-    <button class="nav-item" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
-    <div class="nav-section">🌐 Web &amp; visibilité</div>
-    <button class="nav-item" data-panel="marches" onclick="window.showPanel('marches')"><span class="ic">📍</span> Marchés</button>
-    <button class="nav-item" data-panel="avis" onclick="window.showPanel('avis')"><span class="ic">⭐</span> Avis Google</button>
+    <div class="nav-section ns-w">🌐 Web &amp; visibilité</div>
+    <button class="nav-item nc-w" data-panel="avis" onclick="window.showPanel('avis')"><span class="ic">⭐</span> Avis Google</button>
+    <button class="nav-item nc-w" data-panel="marches" onclick="window.showPanel('marches')"><span class="ic">📍</span> Marchés</button>
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.38</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.39</div>
     </div>
   </div>
 
@@ -340,6 +352,9 @@
             </div>
           </div>
         </div>
+        <details class="art-options" id="article-options" open>
+          <summary>⚙️ Options de l'article <span class="art-options-sum" id="article-options-sum"></span></summary>
+          <div class="art-options-body">
         <div class="form-group" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="article-online" style="width:auto">
           <label style="margin:0">🌐 Visible en ligne (futur site boutique)</label>
@@ -366,31 +381,32 @@
             <p id="article-promo-hint" style="font-size:12px;color:#888;margin-top:6px"></p>
           </div>
         </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px">
-          <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" style="width:auto">
-          <label style="margin:0">Suivre le stock ?</label>
-        </div>
+            <div class="form-group" style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" style="width:auto">
+              <label style="margin:0">📦 Suivre le stock ?</label>
+            </div>
+            <div class="form-group" id="article-depot-row" style="display:none;margin-left:26px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" style="width:auto">
+                <label style="margin:0">🧸 Géré en dépôt (un stock par lieu)</label>
+              </div>
+            </div>
+          </div>
+        </details>
         <div class="form-group" id="article-stock-row" style="display:none">
           <label>Quantité en stock (chez moi)</label>
           <input type="number" step="1" min="0" id="article-stock" placeholder="Ex. 10">
         </div>
-        <div class="form-group" id="article-depot-row" style="display:none">
-          <div style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" style="width:auto">
-            <label style="margin:0">🧸 Géré en dépôt (un stock par lieu)</label>
-          </div>
-          <div id="article-stock-dep" style="display:none;margin-top:8px"></div>
-        </div>
-        <div class="form-group">
-          <label>🐾 Reversement ASBL (€ par article vendu) — articles sans déclinaison</label>
+        <div class="form-group" id="article-stock-dep" style="display:none"></div>
+        <div class="form-group" id="article-reversement-row">
+          <label>🐾 Reversement ASBL (€ par article vendu)</label>
           <input type="number" step="0.01" min="0" id="article-reversement" placeholder="Laisse vide si aucun reversement">
-          <p style="font-size:12px;color:#888;margin-top:6px">Si l'article a des déclinaisons, renseigne le reversement sur chaque déclinaison.</p>
         </div>
         <div class="form-group">
           <label>Déclinaisons (même prix pour toutes — laisse vide si aucune)</label>
           <div id="variants-editor"></div>
           <button type="button" class="btn btn-ghost" style="margin-top:6px" onclick="window.addVariantRow()">＋ Ajouter une déclinaison</button>
-          <p style="font-size:12px;color:#888;margin-top:6px">Si tu ajoutes des déclinaisons, le stock ci-dessus est ignoré : chaque déclinaison a sa propre quantité.</p>
+          <p style="font-size:12px;color:#888;margin-top:6px">Avec des déclinaisons, la quantité, le stock en dépôt et le reversement ASBL se règlent sur chaque ligne.</p>
         </div>
         <div class="form-group">
           <label>Description</label>
@@ -558,8 +574,8 @@
 
     <!-- PANEL CATÉGORIES -->
     <div class="panel" id="panel-categories">
-      <div class="panel-title">Catégories &amp; dépôts</div>
-      <div class="panel-sub">Gère les catégories de tes articles et les lieux de dépôt-vente</div>
+      <div class="panel-title">Gérer les catégories</div>
+      <div class="panel-sub">Crée, renomme ou supprime les catégories utilisées par tes articles</div>
 
       <div class="card">
         <h3>Catégories</h3>
@@ -573,16 +589,6 @@
         </div>
         <div class="search-count" id="cat-count"></div>
         <div id="categories-list"></div>
-      </div>
-
-      <div class="card">
-        <h3>🧸 Dépôts</h3>
-        <p style="font-size:12.5px;color:#888;margin:0 0 10px">Les lieux où tu déposes des produits en vente (Dr Livin, toiletteur…). Chaque dépôt a son propre stock par article ; la caisse te laisse choisir le lieu à chaque vente.</p>
-        <div style="display:flex;gap:8px;margin-bottom:12px">
-          <input type="text" id="new-depot-input" placeholder="Nouveau dépôt… (ex. Toiletteur Beaufays)" style="flex:1;padding:10px;border:1.5px solid #ddd;border-radius:10px" onkeydown="if(event.key==='Enter')window.addDepot()">
-          <button class="btn btn-primary" style="width:auto;padding:10px 16px" onclick="window.addDepot()">＋ Ajouter</button>
-        </div>
-        <div id="depots-list"></div>
       </div>
     </div>
 
@@ -647,11 +653,19 @@
       </div>
     </div>
 
-    <!-- PANEL CAISSE -->
-    <div class="panel" id="panel-caisse">
-      <div class="panel-title">Caisse</div>
-      <div class="panel-sub">Ventes, paiements, journal, clôture Z</div>
-      <div class="iframe-wrap"><iframe id="iframe-caisse" src="" loading="lazy"></iframe></div>
+    <!-- PANEL DÉPÔTS -->
+    <div class="panel" id="panel-depots">
+      <div class="panel-title">Dépôts</div>
+      <div class="panel-sub">Les lieux où tu déposes des produits en vente, chacun avec son propre stock</div>
+      <div class="card">
+        <h3>🧸 Dépôts</h3>
+        <p style="font-size:12.5px;color:#888;margin:0 0 10px">Les lieux où tu déposes des produits en vente (Dr Livin, toiletteur…). Chaque dépôt a son propre stock par article ; la caisse te laisse choisir le lieu à chaque vente.</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input type="text" id="new-depot-input" placeholder="Nouveau dépôt… (ex. Toiletteur Beaufays)" style="flex:1;padding:10px;border:1.5px solid #ddd;border-radius:10px" onkeydown="if(event.key==='Enter')window.addDepot()">
+          <button class="btn btn-primary" style="width:auto;padding:10px 16px" onclick="window.addDepot()">＋ Ajouter</button>
+        </div>
+        <div id="depots-list"></div>
+      </div>
     </div>
 
     <!-- PANEL ETSY PDF -->
@@ -1193,13 +1207,11 @@ onAuthStateChanged(auth, user=>{
   if(user){
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.add('visible');
-    document.getElementById('iframe-caisse').src = 'caisse.html';
     startFournisseurs();
     startFacturation();
   } else {
     document.getElementById('gate').classList.remove('hidden');
     document.getElementById('app').classList.remove('visible');
-    document.getElementById('iframe-caisse').src = '';
     stopFournisseurs();
     stopFacturation();
   }
@@ -1213,6 +1225,7 @@ window.showPanel = function(name){
   const navBtn = document.querySelector('.nav-item[data-panel="'+name+'"]');
   navBtn.classList.add('active');
   if(navBtn._head && navBtn._head.classList.contains('folded')) navFold(navBtn._head, false, true); // la section de la page en cours reste dépliée
+  if(name==='depots') renderDepotsList();
   if(name==='etiquettes' && window.lblRender) window.lblRender();
   if(name==='inventaire' && window.invRender){ window.invRender(); const sc=document.getElementById('inv-scan'); if(sc) setTimeout(()=>sc.focus(),50); }
 };
@@ -1416,23 +1429,24 @@ window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price=''
   row._labelPrinted = !!labelPrinted; row._codesKey = (ean||'') + '|' + (eanInt||'');
   row.innerHTML = `
     <div class="variant-row">
-      <input class="vr-name" placeholder="Nom (ex. Vanille)" value="${name.replace(/"/g,'&quot;')}">
-      <input class="vr-ean" placeholder="EAN fourn. / ISBN" value="${ean.replace(/"/g,'&quot;')}">
-      <input class="vr-stock" type="number" step="1" min="0" placeholder="Qté" value="${stock!==''&&stock!=null?stock:''}">
-      <input class="vr-price" type="number" step="0.01" min="0" placeholder="Prix (€)" value="${price!==''&&price!=null?price:''}">
-      <button type="button" class="vr-rm" onclick="this.closest('.variant-row-block').remove()">✕</button>
+      <div class="vr-f vr-fn"><label>Nom</label><input class="vr-name" placeholder="Nom (ex. Vanille)" value="${name.replace(/"/g,'&quot;')}"></div>
+      <div class="vr-f"><label>Quantité (chez moi)</label><input class="vr-stock" type="number" step="1" min="0" placeholder="Qté" value="${stock!==''&&stock!=null?stock:''}"></div>
+      <div class="vr-f"><label>Prix (€)</label><input class="vr-price" type="number" step="0.01" min="0" placeholder="Prix" value="${price!==''&&price!=null?price:''}"></div>
+      <button type="button" class="vr-rm" onclick="this.closest('.variant-row-block').remove(); window.refreshArticleForm()">✕</button>
     </div>
     <div class="variant-photo-row">
       <input type="file" class="vr-photo-input" accept="image/*" onchange="window.previewVariantPhoto(event)">
       <div class="vr-photo-preview">${photoUrl?`<img src="${photoUrl}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</div>
     </div>
-    <div class="variant-asbl-row">
-      <span>🔖 EAN interne</span>
-      <input class="vr-eanint" style="width:150px" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}">
-      <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button>
+    <div class="vr-codes">
+      <div class="vr-f"><label>🔖 EAN interne</label><div class="vr-eanbox"><input class="vr-eanint" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}"><button type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button></div></div>
+      <div class="vr-f"><label>EAN fournisseur / ISBN</label><input class="vr-ean" placeholder="Facultatif" value="${ean.replace(/"/g,'&quot;')}"></div>
     </div>
-    <div class="variant-asbl-row variant-dep-row" style="display:${depFieldsVisible() ? '' : 'none'};flex-wrap:wrap">
-      ${depList().map(d => `<span>🧸 ${ndfEsc(d.name)}</span><input class="vr-dep" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${stockDep && stockDep[d.id] != null ? stockDep[d.id] : ''}">`).join('')}
+    <div class="variant-dep-row" style="display:${depFieldsVisible() ? '' : 'none'}">
+      <p class="vr-sub">🧸 Stock en dépôt</p>
+      <div class="vr-depgrid">
+        ${depList().map(d => `<div class="vr-f"><label>${ndfEsc(d.name)}</label><input class="vr-dep" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${stockDep && stockDep[d.id] != null ? stockDep[d.id] : ''}"></div>`).join('')}
+      </div>
     </div>
     <div class="variant-asbl-row">
       <span>🐾 Reversement ASBL (€)</span>
@@ -1440,6 +1454,7 @@ window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price=''
     </div>
     <p style="font-size:11px;color:#999;margin:2px 0 0">Laisse "Prix" vide pour utiliser le prix général de l'article.</p>`;
   ed.appendChild(row);
+  window.refreshArticleForm();
 };
 window.previewVariantPhoto = function(ev){
   const input = ev.target;
@@ -1496,12 +1511,29 @@ window.updatePromoHint = function(){
   h.textContent = `Prix en promo : ${(Math.max(p-d,0)).toFixed(2).replace('.',',')} € au lieu de ${p.toFixed(2).replace('.',',')} €`;
 };
 
-window.toggleStockField = function(){
-  const checked = document.getElementById('article-track-stock').checked;
-  document.getElementById('article-stock-row').style.display = checked ? '' : 'none';
-  document.getElementById('article-depot-row').style.display = checked ? '' : 'none';
-  window.toggleDepotFields();
+/* Affichage de la fiche : stock « chez moi », stock des dépôts et reversement du haut n'ont de sens que sans déclinaison ; avec déclinaisons, tout se règle ligne par ligne. */
+function renderOptionsSummary(){
+  const el = document.getElementById('article-options-sum'); if(!el) return;
+  const track = document.getElementById('article-track-stock').checked;
+  const on = [['article-online', 'Visible en ligne'], ['article-fav', 'Favori en caisse'], ['article-promo', 'Promo'], ['article-track-stock', 'Stock suivi'], ['article-depot', 'Géré en dépôt']]
+    .filter(([id]) => document.getElementById(id).checked && (id !== 'article-depot' || track)).map(x => x[1]);
+  el.textContent = on.length ? '— ' + on.join(' · ') : '— aucune';
+}
+window.refreshArticleForm = function(){
+  const track = document.getElementById('article-track-stock').checked;
+  const depot = track && document.getElementById('article-depot').checked;
+  const hv = document.querySelectorAll('#variants-editor .variant-row-block').length > 0;
+  { const bx = document.getElementById('article-stock-dep'); if(bx.querySelectorAll('.sd-in').length !== depList().length) renderArticleDepotInputs(readItemDepStock()); } // dépôts ajoutés ou fiche jamais rendue
+  document.getElementById('article-stock-row').style.display = (track && !hv) ? '' : 'none';
+  document.getElementById('article-depot-row').style.display = track ? '' : 'none';
+  document.getElementById('article-stock-dep').style.display = (depot && !hv) ? '' : 'none';
+  document.getElementById('article-reversement-row').style.display = hv ? 'none' : '';
+  document.querySelectorAll('#variants-editor .variant-dep-row').forEach(r => { r.style.display = depot ? '' : 'none'; });
+  renderOptionsSummary();
 };
+window.toggleDepotFields = window.refreshArticleForm;
+window.toggleStockField = window.refreshArticleForm;
+{ const ao = document.getElementById('article-options'); if(ao) ao.addEventListener('change', renderOptionsSummary); }
 
 window.previewArticlePhoto = function(ev){
   const file = ev.target.files[0];
@@ -1541,6 +1573,7 @@ window.resetArticleForm = function(){
   document.getElementById('article-depot-row').style.display = 'none';
   renderArticleDepotInputs({});
   window.toggleDepotFields();
+  document.getElementById('article-options').open = true;
   document.getElementById('article-form-title').textContent = 'Nouvel article';
   document.getElementById('article-cancel').style.display = 'none';
   document.getElementById('article-save-status').textContent = '';
@@ -1672,6 +1705,7 @@ window.editArticle = function(id){
   document.getElementById('article-depot').checked = !!it.depot;
   renderArticleDepotInputs(it.stockDep || {});
   window.toggleDepotFields();
+  document.getElementById('article-options').open = false;
   pendingPhotoFile = null;
   renderArticleCategorySelect(it.category || '');
   document.getElementById('article-form-title').textContent = 'Modifier l\'article';
@@ -1743,7 +1777,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.38 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.39 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1762,18 +1796,13 @@ function depTag(it, src){
 function renderArticleDepotInputs(vals){
   const box = document.getElementById('article-stock-dep'); if(!box) return;
   box.innerHTML = depList().map(d => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧸 Stock chez ${ndfEsc(d.name)}</span><input class="sd-in" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${vals && vals[d.id] != null ? vals[d.id] : ''}" style="width:90px"></div>`).join('')
-    + '<p style="font-size:12px;color:#888;margin:4px 0 0">Avec des déclinaisons, indique le stock de chaque dépôt sur chaque déclinaison. Tu peux corriger ce qu\'il reste chez le dépositaire ici à tout moment.</p>';
+    + '<p style="font-size:12px;color:#888;margin:4px 0 0">Tu peux corriger ici à tout moment ce qu\'il reste chez le dépositaire.</p>';
 }
 function readItemDepStock(){
   const o = {};
   document.querySelectorAll('#article-stock-dep .sd-in').forEach(i => { const n = parseInt(i.value, 10); if(n > 0) o[i.dataset.dep] = n; });
   return o;
 }
-window.toggleDepotFields = function(){
-  const on = depFieldsVisible();
-  const box = document.getElementById('article-stock-dep'); if(box) box.style.display = on ? '' : 'none';
-  document.querySelectorAll('#variants-editor .variant-dep-row').forEach(r => { r.style.display = on ? '' : 'none'; });
-};
 
 function depSlug(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'depot'; }
 function renderDepotsList(){
@@ -1863,7 +1892,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.38 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.39 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
