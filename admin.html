@@ -86,12 +86,18 @@
   .vr-ph{display:flex;align-items:center;gap:8px;min-height:36px}
   .vr-line .vr-rm{padding-bottom:9px}
   .variant-row .vr-stock,.variant-row .vr-price,.variant-row .vr-reverse,.vr-w-dep input{text-align:right}
-  .opt-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-  .opt-btn{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:9px 4px;border:1.5px solid #ddd;border-radius:12px;background:#fff;cursor:pointer;font-size:12px;color:#777;font-family:inherit;font-weight:500}
+  .art-form-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .art-form-head h3{margin:0}
+  .opt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .as-box{display:flex;flex-direction:column;justify-content:center;height:62px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--violet);border-radius:12px;background:var(--violet-wash)}
+  .as-box label{font-size:11px;color:var(--violet);margin:0 0 2px;white-space:nowrap;font-weight:500}
+  .as-box input{height:28px;width:130px;max-width:130px;padding:0 8px;font-size:14px;border-radius:6px}
+  .no-asbl .vr-w-rev{display:none}
+  .opt-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:78px;height:62px;box-sizing:border-box;padding:0 4px;border:1.5px solid #ddd;border-radius:12px;background:#fff;cursor:pointer;font-size:12px;color:#777;font-family:inherit;font-weight:500}
   .opt-btn .oi{font-size:21px;line-height:1.1}
   .opt-btn.on{border-color:var(--violet);background:var(--violet-wash);color:var(--violet);font-weight:600}
   .opt-btn.off{opacity:.4;cursor:default}
-  #article-stock,#article-reversement{max-width:190px}
+  #article-stock{max-width:190px}
   .lbl-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #eee;font-size:13px}
   .lbl-row .lbl-name{flex:3;min-width:0}
   .lbl-row .lbl-cat{flex:1.2;color:#888;font-size:12px}
@@ -182,7 +188,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.40</div>
+    <div class="build-tag">Build 7.41</div>
   </div>
 </div>
 
@@ -190,7 +196,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.40</div>
+    <div class="brand-sub">Espace Admin · Build 7.41</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -210,7 +216,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.40</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.41</div>
     </div>
   </div>
 
@@ -315,7 +321,7 @@
       <div class="panel-title art-head">Gérer les articles <span class="art-pill" id="art-head-count"></span><span class="art-det" id="art-head-det"></span></div>
 
       <div class="card">
-        <h3 id="article-form-title">Nouvel article</h3>
+        <div class="art-form-head"><h3 id="article-form-title">Nouvel article</h3><button class="btn btn-primary" id="article-save-top" onclick="window.saveArticle()">💾 Enregistrer</button></div>
         <input type="hidden" id="article-id">
         <div class="form-row">
           <div class="form-group">
@@ -358,11 +364,17 @@
           <input type="checkbox" id="article-promo" onchange="window.togglePromoFields()" hidden>
           <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" hidden>
           <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" hidden>
+          <input type="checkbox" id="article-asbl" onchange="window.refreshArticleForm()" hidden>
           <button type="button" class="opt-btn" data-cb="article-online" aria-pressed="false" title="Visible en ligne (futur site boutique)"><span class="oi">🌐</span>En ligne</button>
           <button type="button" class="opt-btn" data-cb="article-fav" aria-pressed="false" title="Favori en caisse (onglet « Favoris »)"><span class="oi">⭐</span>Favori</button>
           <button type="button" class="opt-btn" data-cb="article-promo" aria-pressed="false" title="Remise en caisse (la boutique garde le prix officiel)"><span class="oi">🏷️</span>Remise</button>
           <button type="button" class="opt-btn" data-cb="article-track-stock" aria-pressed="false" title="Suivre le stock"><span class="oi">📦</span>Stock</button>
           <button type="button" class="opt-btn" data-cb="article-depot" id="article-depot-row" aria-pressed="false" title="Géré en dépôt : un stock par lieu (nécessite « Stock »)"><span class="oi">🧸</span>Dépôt</button>
+          <button type="button" class="opt-btn" data-cb="article-asbl" aria-pressed="false" title="Reversement à l'ASBL (L'Assiette des 4 pattes) : un montant par article vendu"><span class="oi">🐾</span>ASBL</button>
+          <div class="as-box" id="article-reversement-row" style="display:none">
+            <label for="article-reversement">Reversement par article (€)</label>
+            <input type="number" step="0.01" min="0" id="article-reversement" placeholder="0,00">
+          </div>
         </div>
         <div class="form-row" id="article-promo-row" style="display:none">
           <div class="form-group">
@@ -383,10 +395,6 @@
           <input type="number" step="1" min="0" id="article-stock" placeholder="Ex. 10">
         </div>
         <div class="form-group" id="article-stock-dep" style="display:none"></div>
-        <div class="form-group" id="article-reversement-row">
-          <label>🐾 Reversement ASBL (€ par article vendu)</label>
-          <input type="number" step="0.01" min="0" id="article-reversement" placeholder="Laisse vide si aucun reversement">
-        </div>
         <div class="form-group">
           <label>Déclinaisons (même prix pour toutes — laisse vide si aucune)</label>
           <div id="variants-editor"></div>
@@ -1454,7 +1462,7 @@ async function readVariantRows(articleId, withDep){
     const eanInt = row.querySelector('.vr-eanint').value.trim();
     const stockVal = parseInt(row.querySelector('.vr-stock').value, 10);
     const priceVal = parseFloat(row.querySelector('.vr-price').value);
-    const reverseVal = parseFloat(row.querySelector('.vr-reverse').value);
+    const reverseVal = document.getElementById('article-asbl').checked ? parseFloat(row.querySelector('.vr-reverse').value) : NaN;
     let photo = row._existingPhoto || '';
     if(row._pendingPhotoFile){
       const file = row._pendingPhotoFile;
@@ -1504,7 +1512,9 @@ window.refreshArticleForm = function(){
   { const bx = document.getElementById('article-stock-dep'); if(bx.querySelectorAll('.sd-in').length !== depList().length) renderArticleDepotInputs(readItemDepStock()); } // dépôts ajoutés ou fiche jamais rendue
   document.getElementById('article-stock-row').style.display = (track && !hv) ? '' : 'none';
   document.getElementById('article-stock-dep').style.display = (depot && !hv) ? '' : 'none';
-  document.getElementById('article-reversement-row').style.display = hv ? 'none' : '';
+  const asbl = document.getElementById('article-asbl').checked;
+  document.getElementById('article-reversement-row').style.display = (asbl && !hv) ? '' : 'none';
+  document.getElementById('variants-editor').classList.toggle('no-asbl', !asbl);
   document.querySelectorAll('#variants-editor .variant-dep-row').forEach(r => { r.style.display = depot ? '' : 'none'; });
   syncOptionButtons();
 };
@@ -1542,6 +1552,7 @@ window.resetArticleForm = function(){
   document.getElementById('article-photo-preview').innerHTML = '';
   document.getElementById('variants-editor').innerHTML = '';
   document.getElementById('article-reversement').value = '';
+  document.getElementById('article-asbl').checked = false;
   document.getElementById('article-online').checked = false;
   document.getElementById('article-fav').checked = false;
   document.getElementById('article-promo').checked = false;
@@ -1628,7 +1639,7 @@ window.saveArticle = async function(){
     photo: photoUrl,
     online: document.getElementById('article-online').checked,
     variants,
-    reversement: (parseFloat(document.getElementById('article-reversement').value) > 0) ? parseFloat(document.getElementById('article-reversement').value) : null,
+    reversement: (document.getElementById('article-asbl').checked && parseFloat(document.getElementById('article-reversement').value) > 0) ? parseFloat(document.getElementById('article-reversement').value) : null,
     trackStock,
     stock: (trackStock && variants.length===0) ? (isNaN(stockVal) ? (existing.stock||0) : stockVal) : null,
   };
@@ -1672,6 +1683,7 @@ window.editArticle = function(id){
     else window.addVariantRow(v.name||'', v.ean||'', v.stock!=null?v.stock:'', v.photo||'', v.price!=null?v.price:'', v.reversement!=null?v.reversement:'', v.eanInt||'', !!v.labelPrinted, v.stockDep||{});
   });
   document.getElementById('article-reversement').value = it.reversement!=null ? it.reversement : '';
+  document.getElementById('article-asbl').checked = (parseFloat(it.reversement) > 0) || (it.variants||[]).some(v => v && typeof v === 'object' && parseFloat(v.reversement) > 0);
   document.getElementById('article-online').checked = !!it.online;
   document.getElementById('article-fav').checked = !!it.fav;
   document.getElementById('article-promo').checked = !!it.promo;
@@ -1755,7 +1767,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.40 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.41 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1870,7 +1882,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.40 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.41 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
