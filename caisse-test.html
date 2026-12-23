@@ -393,7 +393,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.43</div>
+    <div class="sub">Caisse · Build 7.44</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -405,7 +405,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.43</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.44</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -1214,6 +1214,7 @@ nav{display:none}
       <p style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:10px">Sélectionne les tickets espèces à inclure.</p>
       <div class="field"><label>Date du versement</label><input type="date" id="virement-date"></div>
       <div id="virement-tickets" style="margin:10px 0;max-height:280px;overflow-y:auto"></div>
+      <div id="virement-past"></div>
     </div>
 
     <div id="virt-manual" style="display:none">
@@ -3660,6 +3661,7 @@ function renderMovements(){
       <div class="pill ${m.type}">${m.type==='in'?'＋':'－'}</div>
       <div class="m-info"><div class="t">${esc(m.reason)}${payBadge}${bancedBadge}</div><div class="d">${m.time}</div></div>
       <div class="amt ${m.type==='in'?'plus':'minus'}">${m.type==='in'?'+':'−'}${euro(m.amount)}</div>
+      ${m.slipId ? `<button class="del" onclick="reprintVirement('${m.slipId}','pdf')" style="color:var(--violet);font-size:15px" title="Réimprimer le versement (PDF)">🖨️</button>` : ''}
       <button class="del" onclick="delMovement(${m.id})" style="color:var(--muted);font-size:16px">✕</button>`;
     box.appendChild(div);
   });
@@ -4073,7 +4075,7 @@ function mvLineHTML(m){
   const isZ = m.reason && m.reason.startsWith('Versement banque — clôture Z');
   const reprZ = isZ ? `<button class="del" onclick="reprintZ('${m.date}','${(m.reason.split(' — ')[2]||'').replace(/'/g,"\\'")}')" style="color:var(--violet);font-size:15px" title="Réimprimer clôture Z">📋</button>` : '';
   const bancedBadge = m.banked ? `<span style="font-size:10px;background:#e6f4ea;color:#2e9e6b;padding:2px 6px;border-radius:6px;margin-left:4px">✓ Bancé${m.bank?' · '+esc(m.bank):''}</span>` : '';
-  const bankBtn = (m.banked && m.reason && m.reason.startsWith('Versement banque')) ? `<button class="del" onclick="openMvBank(${m.id})" style="color:var(--violet);font-size:15px" title="Indiquer / modifier la banque">🏦</button>` : '';
+  const bankBtn = (m.banked && m.reason && m.reason.startsWith('Versement banque')) ? `<button class="del" onclick="openMvBank(${m.id})" style="color:var(--violet);font-size:15px" title="Indiquer / modifier la banque">🏦</button>` + (m.slipId ? `<button class="del" onclick="reprintVirement('${m.slipId}','pdf')" style="color:var(--violet);font-size:15px" title="Réimprimer le versement groupé (PDF)">🖨️</button>` : '') : '';
   return `
     <div class="pill ${m.type}">${m.type==='in'?'＋':'－'}</div>
     <div class="m-info"><div class="t">${esc(m.reason)}${payBadge}${bancedBadge}</div><div class="d">${m.date.split('-').reverse().join('/')} ${m.time}</div></div>
@@ -5642,6 +5644,7 @@ window.openVirement = function(){
     }).join('');
   }
   updateVirementTotal();
+  renderVirementPast();
   document.getElementById('virement-overlay').classList.remove('hidden');
 };
 let mvBankId = null, mvBankKey = '';
@@ -5666,6 +5669,38 @@ window.confirmMvBank = async function(){
 let virtBank = '';
 window.pickVirtBank = function(k){ virtBank = k; setSegBank('virt-bank-seg', k); };
 window.closeVirement = function(){ document.getElementById('virement-overlay').classList.add('hidden'); };
+
+/* Versements déjà faits : regroupés par versement mémorisé (slipId), réimprimables */
+function virementSlips(){
+  const g = {};
+  state.movements.filter(m => m.slipId).forEach(m => { (g[m.slipId] = g[m.slipId] || []).push(m); });
+  return Object.entries(g).map(([id, mvs]) => ({ id, mvs, date: mvs[0].slipDate || mvs[0].date, bank: mvs[0].slipBank || mvs[0].bank || '', total: mvs.reduce((a, m) => a + m.amount, 0) }))
+    .sort((a, b) => (b.id > a.id ? 1 : -1));
+}
+function renderVirementPast(){
+  const box = document.getElementById('virement-past'); if(!box) return;
+  const list = virementSlips().slice(0, 8);
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px">Versements déjà faits (réimprimer)</div>' + list.map(v =>
+    `<div class="mv-line" style="padding:6px 0;gap:6px">
+      <div class="m-info" style="flex:1"><div class="t">${v.date.split('-').reverse().join('/')}${v.bank ? ' · ' + esc(v.bank) : ''}</div><div class="d">${v.mvs.length} ligne${v.mvs.length > 1 ? 's' : ''}</div></div>
+      <div class="amt minus" style="margin-right:6px">${euro(v.total)}</div>
+      <button class="btn btn-outline" style="width:auto;padding:4px 10px;font-size:12px" onclick="reprintVirement('${v.id}','pdf')">PDF</button>
+      <button class="btn btn-outline" style="width:auto;padding:4px 10px;font-size:12px" onclick="reprintVirement('${v.id}','a4')">🖨️</button>
+    </div>`).join('');
+}
+/* Refait le même document de versement (mêmes lignes, même date, même total) */
+window.reprintVirement = function(slipId, mode){
+  const mvs = state.movements.filter(m => m.slipId === slipId).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1));
+  if(!mvs.length){ toast('Versement introuvable'); return; }
+  const first = mvs[0];
+  const bank = BANK_DOC[first.slipBank] ? first.slipBank : (BANK_DOC[first.bank] ? first.bank : 'ING');
+  const rows = mvs.map(mv => `<tr><td>—</td><td>${mv.date.split('-').reverse().join('/')} ${mv.time}</td><td>—</td><td>${esc(mv.reason)}</td><td class="r"><b>${euro(mv.amount)}</b></td></tr>`).join('');
+  const html = virementHTML(rows, mvs.reduce((a, m) => a + m.amount, 0), first.slipDate || first.date, bank, first.slipMarche || '', true);
+  if(mode === 'pdf') htmlStringToPDF(html, `Versement banque - ${(first.slipDate || first.date).split('-').reverse().join('-')}.pdf`);
+  else openPrintWindow(html, mode || 'a4');
+  closeVirement();
+};
 
 window.updateVirementTotal = function(){
   let total=0;
@@ -5699,10 +5734,12 @@ function buildVirementDoc(){
     selectedMvs.forEach(mv=>{
       rows+=`<tr><td>—</td><td>${mv.date.split('-').reverse().join('/')} ${mv.time}</td><td>—</td><td>${esc(mv.reason)}</td><td class="r"><b>${euro(mv.amount)}</b></td></tr>`;
     });
-    // Marquer comme bancés après génération
+    // Marquer comme bancés après génération + mémoriser le versement (pour pouvoir le réimprimer)
+    const slipId = 'S' + Date.now();
     selectedMvs.forEach(async mv=>{
       mv.banked = true;
       mv.bank = virtBank;
+      mv.slipId = slipId; mv.slipDate = dateV || todayStr(); mv.slipBank = virtBank; mv.slipMarche = state.marche || '';
       await saveMovement(mv);
     });
     save();
@@ -5721,6 +5758,9 @@ function buildVirementDoc(){
     });
     if(total===0){ toast("Aucun montant saisi"); return null; }
   }
+  return virementHTML(rows, total, dateV, virtBank, state.marche, false);
+}
+function virementHTML(rows, total, dateV, bank, marche, reprint){
   const dateLabel = dateV ? dateV.split('-').reverse().join('/') : todayStr().split('-').reverse().join('/');
   const _mois = monthLongLabel((dateV||todayStr()).slice(0,7));
   const titreMois = _mois.charAt(0).toUpperCase()+_mois.slice(1);
@@ -5753,12 +5793,12 @@ function buildVirementDoc(){
     <body>
       <div class="vb-head">
         <div class="logo">${esc(SELLER.brand)}</div>
-        <div class="sub">Versement banque · ${esc(BANK_DOC[virtBank].label)}</div>
+        <div class="sub">Versement banque · ${esc(BANK_DOC[bank].label)}</div>
         <div class="legal">${esc(SELLER.legal)} · TVA ${esc(SELLER.vat)}<br>${esc(SELLER.address)}</div>
         <hr>
       </div>
       <div class="vb-titre">Versement Lylou-Vely – ${esc(titreMois)}</div>
-      <div class="vb-meta"><b>Date du versement :</b> ${dateLabel}${state.marche?' &nbsp;·&nbsp; <b>'+esc(labelDisplay(state.marche))+'</b>':''}<br><b>Versé sur :</b> ${esc(bankDocLine(virtBank))}</div>
+      <div class="vb-meta"><b>Date du versement :</b> ${dateLabel}${marche?' &nbsp;·&nbsp; <b>'+esc(labelDisplay(marche))+'</b>':''}<br><b>Versé sur :</b> ${esc(bankDocLine(bank))}</div>
       <table class="vb-table">
         <thead><tr><th>Réf.</th><th>Date/Heure</th><th>Marché</th><th>Description</th><th class="r">Montant</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -5771,7 +5811,7 @@ function buildVirementDoc(){
         <div>Signature du responsable</div>
         <div>Cachet / Tampon</div>
       </div>
-      <div class="vb-foot">Document généré le ${new Date().toLocaleString('fr-BE')} · ${esc(SELLER.brand)}</div>
+      <div class="vb-foot">${reprint ? 'Réimpression du ' : 'Document généré le '}${new Date().toLocaleString('fr-BE')} · ${esc(SELLER.brand)}</div>
     </body></html>`;
   return html;
 }
