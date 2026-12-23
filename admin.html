@@ -206,7 +206,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.42</div>
+    <div class="build-tag">Build 7.43</div>
   </div>
 </div>
 
@@ -215,7 +215,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.42</div>
+    <div class="brand-sub">Espace Admin · Build 7.43</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -235,7 +235,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.42</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.43</div>
     </div>
   </div>
 
@@ -1816,7 +1816,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.42 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.43 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1931,7 +1931,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.42 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.43 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -4120,18 +4120,49 @@ async function depLines(d){
 }
 function depParseVersement(lines){
   const txt = lines.join(' ').replace(/\s+/g, ' '), out = {};
-  let m = txt.match(/TOTAL\s+[ÀA]\s+VERSER[^\d]{0,30}(\d[\d.\s]*,\d{2})/i); if(m) out.total = ndfParseAmount(m[1]);
-  m = txt.match(/Date du versement\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i); if(m) out.date = m[3] + '-' + m[2] + '-' + m[1];
+  const AMT = '(\\d[\\d.\\s]*,\\d{2})';
+  const dmy = m => m[3] + '-' + m[2] + '-' + m[1];
+  /* 1) Versement groupé : « TOTAL À VERSER … » + « Date du versement : … » */
+  let m = txt.match(new RegExp('TOTAL\\s+[ÀA]\\s+VERSER[^\\d]{0,30}' + AMT, 'i')); if(m) out.total = ndfParseAmount(m[1]);
+  m = txt.match(/Date du versement\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i); if(m) out.date = dmy(m);
+  /* 2) Justificatif unitaire de la caisse : « Type Sortie … Date 23/12/2026 — 11:51 … MONTANT −50,00 € » */
+  if(out.total == null && /Type\s+Sortie/i.test(txt) && (m = txt.match(new RegExp('MONTANT\\s*[-−–]?\\s*' + AMT, 'i')))) out.total = ndfParseAmount(m[1]);
+  /* 3) Ancien justificatif de dépôt : « TOTAL DÉPOSÉ 335,00 € » */
+  if(out.total == null && (m = txt.match(new RegExp('TOTAL\\s+D[ÉE]POS[ÉE][^\\d]{0,10}' + AMT, 'i')))) out.total = ndfParseAmount(m[1]);
+  if(!out.date){
+    m = txt.match(/\bDate\s+(\d{2})\/(\d{2})\/(\d{4})/i);                                   // justificatif unitaire
+    if(!m && /Justificatif de d[ée]p[oô]t/i.test(txt)) m = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);  // ancien dépôt : 1re date du document
+    if(m) out.date = dmy(m);
+    else if(/Justificatif de d[ée]p[oô]t/i.test(txt)){                                       // ancien dépôt : « 23 décembre 2026 »
+      const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+      const f = txt.normalize('NFC').match(/\b(\d{1,2})\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})/i);
+      if(f){ const i = MOIS.findIndex(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === f[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')); out.date = f[3] + '-' + String(i + 1).padStart(2, '0') + '-' + f[1].padStart(2, '0'); }
+    }
+  }
   return out;
 }
 function depParseBancomat(lines){
   const out = {};
-  lines.map(l => l.replace(/\s+/g, ' ').trim()).forEach(l => {
+  const L = lines.map(l => l.replace(/\s+/g, ' ').trim());
+  L.forEach(l => {
     let m;
     if(!out.date && (m = l.match(/Date\s*:?\s*(\d{2})\/(\d{2})\/(\d{2,4})/i))) out.date = (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2] + '-' + m[1];
     if(out.total == null && (m = l.match(/^Total\s*:?\s*(?:\d{1,3}\s+)?(\d{1,3}(?:[ .]\d{3})*,\d{2})/i))) out.total = ndfParseAmount(m[1]);
     if(!out.ibanEnd && (m = l.match(/Iban\s*:?.*?(\d{4})\s*\S{0,2}$/i))) out.ibanEnd = m[1];
   });
+  /* « Détails de l'opération » (ING en ligne) : date de valeur, montant sur la ligne « Dépôt d'espèces », compte en en-tête */
+  if(L.some(l => /D[ée]tails de l.op[ée]ration/i.test(l))){
+    const txt = L.join(' ');
+    let m = txt.match(/Date valeur\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+    if(m) out.date = m[3] + '-' + m[2] + '-' + m[1];
+    else if((m = txt.match(/D[ée]p[oô]t d.esp[èe]ces\s*(\d{2})\/(\d{2})\/(\d{2})\b/i))) out.date = '20' + m[3] + '-' + m[2] + '-' + m[1];
+    if(out.total == null){
+      const row = L.find(l => /D[ée]p[oô]t d.esp[èe]ces/i.test(l) && /(\d{1,3}(?:[ .]\d{3})*,\d{2})\s*$/.test(l));
+      if(row) out.total = ndfParseAmount(row.match(/(\d{1,3}(?:[ .]\d{3})*,\d{2})\s*$/)[1]);
+      else { const am = txt.match(/\b(?:Autre|Type)\b[^\d]{0,12}(\d{1,3}(?:[ .]\d{3})*,\d{2})/i); if(am) out.total = ndfParseAmount(am[1]); }
+    }
+    if(!out.ibanEnd && (m = txt.match(/BE\d{2}(?: ?\d{4}){3}/))) out.ibanEnd = m[0].replace(/\s/g, '').slice(-4);
+  }
   return out;
 }
 const depFmt = v => (v == null || isNaN(v)) ? '' : v.toFixed(2).replace('.', ',');

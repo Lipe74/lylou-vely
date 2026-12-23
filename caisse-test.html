@@ -393,7 +393,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.42</div>
+    <div class="sub">Caisse · Build 7.43</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -405,7 +405,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.42</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.43</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -5422,6 +5422,17 @@ function buildZAsblSection(day){
     <div style="font-size:9px;color:#999;text-align:center;margin-top:2px">Virement mensuel — sans impact sur la caisse</div>`;
 }
 
+/* Détail par lieu (marché du matin / de l'après-midi, « Dépôt Dr Livin »…) : affiché seulement s'il y a au moins 2 lieux le même jour */
+function zPlacesHTML(valid){
+  const g = new Map();
+  (valid||[]).forEach(x => {
+    const k = (x.marche || '').trim() || 'Vente hors marché';
+    const e = g.get(k) || { n: 0, total: 0 }; e.n++; e.total += x.total; g.set(k, e);
+  });
+  if(g.size < 2) return '';
+  return '<div style="font-size:11px;font-weight:600;color:#555;margin:4px 0 2px">Détail par lieu :</div>'
+    + [...g.entries()].map(([k, e]) => `<div class="t-sub"><span>${esc(k)} (${e.n} vente${e.n>1?'s':''})</span><span>${euro(e.total)}</span></div>`).join('');
+}
 function buildZTicketHTML(day, marche, ca, esp, qr, carte, cancelledN, theo, inTotal, outTotal, cashOut, cardOut, fondForDay, mvs){
   const valid = state.sales.filter(x=>x.date===day && !x.cancelled);
   const fond = typeof fondForDay==='number' ? fondForDay : state.fond;
@@ -5436,6 +5447,7 @@ function buildZTicketHTML(day, marche, ca, esp, qr, carte, cancelledN, theo, inT
     <div class="t-sub"><span>Total HTVA</span><span>${euro(htva(ca))}</span></div>
     <div class="t-sub"><span>TVA 21 %</span><span>${euro(tvaAmount(ca))}</span></div>
     <div class="t-tot"><span>Total CA TVAC</span><span>${euro(ca)}</span></div>
+    ${zPlacesHTML(valid)}
     <div class="t-sep"></div>
     <div class="t-item"><span>Espèces</span><span>${euro(esp)}</span></div>
     <div class="t-item"><span>QR Code</span><span>${euro(qr)}</span></div>
