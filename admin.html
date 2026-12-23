@@ -66,6 +66,9 @@
   .panel{display:none}
   .panel.active{display:block}
   .panel-title{font-family:'Cormorant Garamond',serif;font-size:32px;color:var(--violet-d);margin-bottom:2px}
+  .art-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .art-pill{font-family:'Jost',sans-serif;font-size:13px;font-weight:600;padding:3px 12px;border-radius:20px;background:var(--violet-wash);color:var(--violet)}
+  .art-det{font-family:'Jost',sans-serif;font-size:12px;color:#888;font-weight:400}
   .panel-sub{color:var(--muted);font-size:13px;margin-bottom:26px}
 
   .card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(198,40,40,.08);margin-bottom:24px}
@@ -73,23 +76,22 @@
 
   .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
   .form-group{margin-bottom:14px}
-  .variant-row{display:grid;grid-template-columns:3fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:6px}
-  .variant-row input,.vr-codes input,.vr-depgrid input{padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;width:100%}
-  .vr-f label{display:block;font-size:11px;color:#777;margin:0 0 3px;font-weight:500}
-  .vr-codes{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px;align-items:end}
-  .vr-eanbox{display:flex;gap:6px;align-items:center}
-  .vr-eanbox button{white-space:nowrap}
-  .vr-sub{font-size:11px;color:#777;margin:10px 0 4px;font-weight:500}
-  .vr-depgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-  @media(max-width:560px){.variant-row{grid-template-columns:1fr 1fr auto}.variant-row .vr-fn{grid-column:1/-1}.vr-codes{grid-template-columns:1fr}}
-  .art-options{border:1.5px solid #eee;border-radius:12px;margin-bottom:14px;background:#fff}
-  .art-options>summary{cursor:pointer;padding:12px 14px;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .art-options>summary::-webkit-details-marker{display:none}
-  .art-options>summary::before{content:'▸';display:inline-block;transition:transform .15s}
-  .art-options[open]>summary::before{transform:rotate(90deg)}
-  .art-options-sum{font-weight:400;font-size:12px;color:#888}
-  .art-options[open] .art-options-sum{display:none}
-  .art-options-body{padding:4px 14px 2px}
+  .vr-line{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .vr-line+.vr-line{margin-top:8px}
+  .vr-line input[type=text],.vr-line input[type=number],.vr-line input:not([type]){width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px}
+  .vr-line input[type=file]{width:auto;max-width:230px;padding:4px 0;border:none;background:none;font-size:12px}
+  .vr-f label{display:block;font-size:11px;color:#777;margin:0 0 3px;font-weight:500;white-space:nowrap}
+  .vr-w-nom{flex:1;min-width:140px}.vr-w-n{width:84px}.vr-w-rev{width:122px}.vr-w-dep{width:124px}
+  .vr-w-ean{width:190px}.vr-w-ean input{font-size:13px;letter-spacing:0;padding:8px 6px 8px 8px}
+  .vr-ph{display:flex;align-items:center;gap:8px;min-height:36px}
+  .vr-line .vr-rm{padding-bottom:9px}
+  .variant-row .vr-stock,.variant-row .vr-price,.variant-row .vr-reverse,.vr-w-dep input{text-align:right}
+  .opt-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .opt-btn{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:9px 4px;border:1.5px solid #ddd;border-radius:12px;background:#fff;cursor:pointer;font-size:12px;color:#777;font-family:inherit;font-weight:500}
+  .opt-btn .oi{font-size:21px;line-height:1.1}
+  .opt-btn.on{border-color:var(--violet);background:var(--violet-wash);color:var(--violet);font-weight:600}
+  .opt-btn.off{opacity:.4;cursor:default}
+  #article-stock,#article-reversement{max-width:190px}
   .lbl-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #eee;font-size:13px}
   .lbl-row .lbl-name{flex:3;min-width:0}
   .lbl-row .lbl-cat{flex:1.2;color:#888;font-size:12px}
@@ -100,7 +102,6 @@
   .inv-table th{text-align:left;padding:6px 4px;border-bottom:2px solid #ddd;font-size:12px;color:#777}
   .inv-table td{padding:6px 4px;border-bottom:1px solid #eee;vertical-align:middle}
   .inv-table input.inv-n{width:64px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
-  .variant-row .vr-stock,.variant-row .vr-price,.vr-depgrid input{text-align:right}
   .variant-asbl-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#666}
   .variant-asbl-row input{width:90px;padding:6px 8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;text-align:right}
   .variant-row .vr-rm{color:var(--red);font-size:18px;padding:4px 8px;cursor:pointer;border:none;background:none}
@@ -181,7 +182,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.39</div>
+    <div class="build-tag">Build 7.40</div>
   </div>
 </div>
 
@@ -189,7 +190,7 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.39</div>
+    <div class="brand-sub">Espace Admin · Build 7.40</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -209,7 +210,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.39</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.40</div>
     </div>
   </div>
 
@@ -311,8 +312,7 @@
 
     <!-- PANEL ARTICLES -->
     <div class="panel" id="panel-articles">
-      <div class="panel-title">Gérer les articles</div>
-      <div class="panel-sub">Catalogue de produits — utilisé par la caisse (et plus tard par le site)</div>
+      <div class="panel-title art-head">Gérer les articles <span class="art-pill" id="art-head-count"></span><span class="art-det" id="art-head-det"></span></div>
 
       <div class="card">
         <h3 id="article-form-title">Nouvel article</h3>
@@ -352,20 +352,17 @@
             </div>
           </div>
         </div>
-        <details class="art-options" id="article-options" open>
-          <summary>⚙️ Options de l'article <span class="art-options-sum" id="article-options-sum"></span></summary>
-          <div class="art-options-body">
-        <div class="form-group" style="display:flex;align-items:center;gap:8px">
-          <input type="checkbox" id="article-online" style="width:auto">
-          <label style="margin:0">🌐 Visible en ligne (futur site boutique)</label>
-        </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px">
-          <input type="checkbox" id="article-fav" style="width:auto">
-          <label style="margin:0">⭐ Favori en caisse (onglet « Favoris »)</label>
-        </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px">
-          <input type="checkbox" id="article-promo" onchange="window.togglePromoFields()" style="width:auto">
-          <label style="margin:0">🏷️ Promo en caisse (active tant que la case est cochée — la boutique garde le prix officiel)</label>
+        <div class="opt-bar" id="article-options" role="group" aria-label="Options de l'article">
+          <input type="checkbox" id="article-online" hidden>
+          <input type="checkbox" id="article-fav" hidden>
+          <input type="checkbox" id="article-promo" onchange="window.togglePromoFields()" hidden>
+          <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" hidden>
+          <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" hidden>
+          <button type="button" class="opt-btn" data-cb="article-online" aria-pressed="false" title="Visible en ligne (futur site boutique)"><span class="oi">🌐</span>En ligne</button>
+          <button type="button" class="opt-btn" data-cb="article-fav" aria-pressed="false" title="Favori en caisse (onglet « Favoris »)"><span class="oi">⭐</span>Favori</button>
+          <button type="button" class="opt-btn" data-cb="article-promo" aria-pressed="false" title="Remise en caisse (la boutique garde le prix officiel)"><span class="oi">🏷️</span>Remise</button>
+          <button type="button" class="opt-btn" data-cb="article-track-stock" aria-pressed="false" title="Suivre le stock"><span class="oi">📦</span>Stock</button>
+          <button type="button" class="opt-btn" data-cb="article-depot" id="article-depot-row" aria-pressed="false" title="Géré en dépôt : un stock par lieu (nécessite « Stock »)"><span class="oi">🧸</span>Dépôt</button>
         </div>
         <div class="form-row" id="article-promo-row" style="display:none">
           <div class="form-group">
@@ -381,18 +378,6 @@
             <p id="article-promo-hint" style="font-size:12px;color:#888;margin-top:6px"></p>
           </div>
         </div>
-            <div class="form-group" style="display:flex;align-items:center;gap:8px">
-              <input type="checkbox" id="article-track-stock" onchange="window.toggleStockField()" style="width:auto">
-              <label style="margin:0">📦 Suivre le stock ?</label>
-            </div>
-            <div class="form-group" id="article-depot-row" style="display:none;margin-left:26px">
-              <div style="display:flex;align-items:center;gap:8px">
-                <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" style="width:auto">
-                <label style="margin:0">🧸 Géré en dépôt (un stock par lieu)</label>
-              </div>
-            </div>
-          </div>
-        </details>
         <div class="form-group" id="article-stock-row" style="display:none">
           <label>Quantité en stock (chez moi)</label>
           <input type="number" step="1" min="0" id="article-stock" placeholder="Ex. 10">
@@ -406,7 +391,7 @@
           <label>Déclinaisons (même prix pour toutes — laisse vide si aucune)</label>
           <div id="variants-editor"></div>
           <button type="button" class="btn btn-ghost" style="margin-top:6px" onclick="window.addVariantRow()">＋ Ajouter une déclinaison</button>
-          <p style="font-size:12px;color:#888;margin-top:6px">Avec des déclinaisons, la quantité, le stock en dépôt et le reversement ASBL se règlent sur chaque ligne.</p>
+          <p style="font-size:12px;color:#888;margin-top:6px">Avec des déclinaisons, la quantité, le stock en dépôt et le reversement ASBL se règlent sur chaque ligne. Prix vide = prix général de l'article.</p>
         </div>
         <div class="form-group">
           <label>Description</label>
@@ -1428,31 +1413,22 @@ window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price=''
   row._existingPhoto = photoUrl || '';
   row._labelPrinted = !!labelPrinted; row._codesKey = (ean||'') + '|' + (eanInt||'');
   row.innerHTML = `
-    <div class="variant-row">
-      <div class="vr-f vr-fn"><label>Nom</label><input class="vr-name" placeholder="Nom (ex. Vanille)" value="${name.replace(/"/g,'&quot;')}"></div>
-      <div class="vr-f"><label>Quantité (chez moi)</label><input class="vr-stock" type="number" step="1" min="0" placeholder="Qté" value="${stock!==''&&stock!=null?stock:''}"></div>
-      <div class="vr-f"><label>Prix (€)</label><input class="vr-price" type="number" step="0.01" min="0" placeholder="Prix" value="${price!==''&&price!=null?price:''}"></div>
+    <div class="variant-row vr-line">
+      <div class="vr-f vr-w-nom"><label>Nom</label><input class="vr-name" placeholder="Nom (ex. Vanille)" value="${name.replace(/"/g,'&quot;')}"></div>
+      <div class="vr-f vr-w-n"><label>Qté (chez moi)</label><input class="vr-stock" type="number" step="1" min="0" placeholder="Qté" value="${stock!==''&&stock!=null?stock:''}"></div>
+      <div class="vr-f vr-w-n"><label title="Laisse vide pour utiliser le prix général de l'article">Prix (€)</label><input class="vr-price" type="number" step="0.01" min="0" placeholder="Prix" value="${price!==''&&price!=null?price:''}"></div>
+      <div class="vr-f vr-w-rev"><label>Reversement ASBL</label><input class="vr-reverse" type="number" step="0.01" min="0" placeholder="0,00" value="${reversement!==''&&reversement!=null?reversement:''}"></div>
       <button type="button" class="vr-rm" onclick="this.closest('.variant-row-block').remove(); window.refreshArticleForm()">✕</button>
     </div>
-    <div class="variant-photo-row">
-      <input type="file" class="vr-photo-input" accept="image/*" onchange="window.previewVariantPhoto(event)">
-      <div class="vr-photo-preview">${photoUrl?`<img src="${photoUrl}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</div>
+    <div class="vr-line">
+      <div class="vr-f vr-w-ean"><label>🔖 EAN interne</label><input class="vr-eanint" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}"></div>
+      <div class="vr-f"><label>&nbsp;</label><button type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button></div>
+      <div class="vr-f vr-w-ean"><label>EAN fournisseur / ISBN</label><input class="vr-ean" placeholder="Facultatif" value="${ean.replace(/"/g,'&quot;')}"></div>
+      <div class="vr-f"><label>Photo</label><div class="vr-ph"><input type="file" class="vr-photo-input" accept="image/*" onchange="window.previewVariantPhoto(event)"><div class="vr-photo-preview">${photoUrl?`<img src="${photoUrl}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</div></div></div>
     </div>
-    <div class="vr-codes">
-      <div class="vr-f"><label>🔖 EAN interne</label><div class="vr-eanbox"><input class="vr-eanint" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}"><button type="button" class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button></div></div>
-      <div class="vr-f"><label>EAN fournisseur / ISBN</label><input class="vr-ean" placeholder="Facultatif" value="${ean.replace(/"/g,'&quot;')}"></div>
-    </div>
-    <div class="variant-dep-row" style="display:${depFieldsVisible() ? '' : 'none'}">
-      <p class="vr-sub">🧸 Stock en dépôt</p>
-      <div class="vr-depgrid">
-        ${depList().map(d => `<div class="vr-f"><label>${ndfEsc(d.name)}</label><input class="vr-dep" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${stockDep && stockDep[d.id] != null ? stockDep[d.id] : ''}"></div>`).join('')}
-      </div>
-    </div>
-    <div class="variant-asbl-row">
-      <span>🐾 Reversement ASBL (€)</span>
-      <input class="vr-reverse" type="number" step="0.01" min="0" placeholder="0,00" value="${reversement!==''&&reversement!=null?reversement:''}">
-    </div>
-    <p style="font-size:11px;color:#999;margin:2px 0 0">Laisse "Prix" vide pour utiliser le prix général de l'article.</p>`;
+    <div class="vr-line variant-dep-row" style="display:${depFieldsVisible() ? '' : 'none'}">
+      ${depList().map(d => `<div class="vr-f vr-w-dep"><label>Stock ${ndfEsc(d.name)}</label><input class="vr-dep" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${stockDep && stockDep[d.id] != null ? stockDep[d.id] : ''}"></div>`).join('')}
+    </div>`;
   ed.appendChild(row);
   window.refreshArticleForm();
 };
@@ -1499,6 +1475,7 @@ async function readVariantRows(articleId, withDep){
 window.togglePromoFields = function(){
   document.getElementById('article-promo-row').style.display = document.getElementById('article-promo').checked ? '' : 'none';
   window.updatePromoHint();
+  if(window.refreshArticleForm) window.refreshArticleForm();
 };
 /* Aperçu du prix promo (prix général de l'article) */
 window.updatePromoHint = function(){
@@ -1512,12 +1489,13 @@ window.updatePromoHint = function(){
 };
 
 /* Affichage de la fiche : stock « chez moi », stock des dépôts et reversement du haut n'ont de sens que sans déclinaison ; avec déclinaisons, tout se règle ligne par ligne. */
-function renderOptionsSummary(){
-  const el = document.getElementById('article-options-sum'); if(!el) return;
+function syncOptionButtons(){
   const track = document.getElementById('article-track-stock').checked;
-  const on = [['article-online', 'Visible en ligne'], ['article-fav', 'Favori en caisse'], ['article-promo', 'Promo'], ['article-track-stock', 'Stock suivi'], ['article-depot', 'Géré en dépôt']]
-    .filter(([id]) => document.getElementById(id).checked && (id !== 'article-depot' || track)).map(x => x[1]);
-  el.textContent = on.length ? '— ' + on.join(' · ') : '— aucune';
+  document.querySelectorAll('#article-options .opt-btn').forEach(btn => {
+    const cb = document.getElementById(btn.dataset.cb), blocked = btn.dataset.cb === 'article-depot' && !track;
+    btn.classList.toggle('on', cb.checked && !blocked); btn.classList.toggle('off', blocked);
+    btn.setAttribute('aria-pressed', String(cb.checked && !blocked)); btn.setAttribute('aria-disabled', String(blocked));
+  });
 }
 window.refreshArticleForm = function(){
   const track = document.getElementById('article-track-stock').checked;
@@ -1525,15 +1503,19 @@ window.refreshArticleForm = function(){
   const hv = document.querySelectorAll('#variants-editor .variant-row-block').length > 0;
   { const bx = document.getElementById('article-stock-dep'); if(bx.querySelectorAll('.sd-in').length !== depList().length) renderArticleDepotInputs(readItemDepStock()); } // dépôts ajoutés ou fiche jamais rendue
   document.getElementById('article-stock-row').style.display = (track && !hv) ? '' : 'none';
-  document.getElementById('article-depot-row').style.display = track ? '' : 'none';
   document.getElementById('article-stock-dep').style.display = (depot && !hv) ? '' : 'none';
   document.getElementById('article-reversement-row').style.display = hv ? 'none' : '';
   document.querySelectorAll('#variants-editor .variant-dep-row').forEach(r => { r.style.display = depot ? '' : 'none'; });
-  renderOptionsSummary();
+  syncOptionButtons();
 };
 window.toggleDepotFields = window.refreshArticleForm;
 window.toggleStockField = window.refreshArticleForm;
-{ const ao = document.getElementById('article-options'); if(ao) ao.addEventListener('change', renderOptionsSummary); }
+document.querySelectorAll('#article-options .opt-btn').forEach(btn => btn.addEventListener('click', () => {
+  if(btn.classList.contains('off')) return;
+  const cb = document.getElementById(btn.dataset.cb); cb.checked = !cb.checked;
+  cb.dispatchEvent(new Event('change')); syncOptionButtons();
+}));
+syncOptionButtons();
 
 window.previewArticlePhoto = function(ev){
   const file = ev.target.files[0];
@@ -1570,10 +1552,8 @@ window.resetArticleForm = function(){
   document.getElementById('article-stock').value = '';
   document.getElementById('article-stock-row').style.display = 'none';
   document.getElementById('article-depot').checked = false;
-  document.getElementById('article-depot-row').style.display = 'none';
   renderArticleDepotInputs({});
   window.toggleDepotFields();
-  document.getElementById('article-options').open = true;
   document.getElementById('article-form-title').textContent = 'Nouvel article';
   document.getElementById('article-cancel').style.display = 'none';
   document.getElementById('article-save-status').textContent = '';
@@ -1701,11 +1681,9 @@ window.editArticle = function(id){
   document.getElementById('article-track-stock').checked = !!it.trackStock;
   document.getElementById('article-stock').value = (it.trackStock && it.stock!=null) ? it.stock : '';
   document.getElementById('article-stock-row').style.display = it.trackStock ? '' : 'none';
-  document.getElementById('article-depot-row').style.display = it.trackStock ? '' : 'none';
   document.getElementById('article-depot').checked = !!it.depot;
   renderArticleDepotInputs(it.stockDep || {});
   window.toggleDepotFields();
-  document.getElementById('article-options').open = false;
   pendingPhotoFile = null;
   renderArticleCategorySelect(it.category || '');
   document.getElementById('article-form-title').textContent = 'Modifier l\'article';
@@ -1777,7 +1755,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.39 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.40 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1795,7 +1773,7 @@ function depTag(it, src){
 }
 function renderArticleDepotInputs(vals){
   const box = document.getElementById('article-stock-dep'); if(!box) return;
-  box.innerHTML = depList().map(d => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧸 Stock chez ${ndfEsc(d.name)}</span><input class="sd-in" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${vals && vals[d.id] != null ? vals[d.id] : ''}" style="width:90px"></div>`).join('')
+  box.innerHTML = '<div class="vr-line">' + depList().map(d => `<div class="vr-f vr-w-dep"><label>🧸 Stock ${ndfEsc(d.name)}</label><input class="sd-in" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${vals && vals[d.id] != null ? vals[d.id] : ''}"></div>`).join('') + '</div>'
     + '<p style="font-size:12px;color:#888;margin:4px 0 0">Tu peux corriger ici à tout moment ce qu\'il reste chez le dépositaire.</p>';
 }
 function readItemDepStock(){
@@ -1892,7 +1870,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.39 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.40 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -2477,14 +2455,23 @@ function renderCategoriesList(){
   });
 }
 
+/* Pastille du titre : nombre d'articles (ou « x sur y » avec une recherche / un filtre) + références et dépôts */
+function renderArticlesHead(shownN){
+  const p = document.getElementById('art-head-count'), d = document.getElementById('art-head-det'); if(!p || !d) return;
+  const items = articlesCache.items, total = items.length, plural = n => n > 1 ? 's' : '';
+  p.textContent = (shownN != null && shownN !== total) ? `${shownN} sur ${total} article${plural(total)}` : `${total} article${plural(total)}`;
+  const refs = items.reduce((a, it) => a + depUnits(it).length, 0), nd = items.filter(it => it.depot).length;
+  d.textContent = total ? `${refs} référence${plural(refs)}` + (nd ? ` · ${nd} en dépôt` : '') : '';
+}
 function renderArticlesList(){
   const list = document.getElementById('articles-list');
   const cnt = document.getElementById('art-count'), cx = document.getElementById('art-search-clear');
   if(cx) cx.style.display = artSearchQ ? '' : 'none';
-  if(!articlesCache.items.length){ list.innerHTML = '<div class="empty-msg">Aucun article enregistré pour le moment.</div>'; if(cnt) cnt.textContent=''; return; }
+  if(!articlesCache.items.length){ list.innerHTML = '<div class="empty-msg">Aucun article enregistré pour le moment.</div>'; if(cnt) cnt.textContent=''; renderArticlesHead(0); return; }
   const shown = articlesCache.items.filter(articleMatches);
   const filtering = artSearchQ || artFilter!=='all';
-  if(cnt) cnt.textContent = filtering ? `${shown.length} article${shown.length>1?'s':''} sur ${articlesCache.items.length}` : '';
+  if(cnt) cnt.textContent = '';
+  renderArticlesHead(filtering ? shown.length : null);
   list.innerHTML = '';
   if(!shown.length){ list.innerHTML = '<div class="empty-msg">Aucun article ne correspond à la recherche.</div>'; return; }
   shown.forEach(it=>{
