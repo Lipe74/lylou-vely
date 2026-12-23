@@ -69,6 +69,10 @@
   .art-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
   .art-pill{font-family:'Jost',sans-serif;font-size:13px;font-weight:600;padding:3px 12px;border-radius:20px;background:var(--violet-wash);color:var(--violet)}
   .art-det{font-family:'Jost',sans-serif;font-size:12px;color:#888;font-weight:400}
+  .art-new{margin-left:auto;font-family:'Jost',sans-serif;font-size:13px;padding:8px 16px}
+  .art-toast{font-size:13px;color:var(--violet);font-weight:600;min-height:0;margin:-6px 0 8px}
+  .art-toast:empty{display:none}
+  .art-form-btns{display:flex;gap:8px}
   .panel-sub{color:var(--muted);font-size:13px;margin-bottom:26px}
 
   .card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(198,40,40,.08);margin-bottom:24px}
@@ -160,17 +164,31 @@
 
   /* Mobile */
   .burger-admin{display:none}
+  .m-top{display:none}
   @media(max-width:860px){
     #app.visible{flex-direction:column}
-    .sidebar{width:100%;height:auto;position:relative;flex-direction:row;align-items:center;flex-wrap:wrap;padding:14px}
+    .m-top{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:60;background:linear-gradient(90deg,var(--violet) 0%,var(--violet-d) 100%);color:#fff;padding:8px 12px;min-height:50px}
+    .m-top button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:22px;line-height:1;width:42px;height:38px;border-radius:10px;cursor:pointer}
+    .m-brand{font-family:'Cormorant Garamond',serif;font-size:20px}
+    .m-sep{opacity:.6}
+    .m-title{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #app:not(.menu-open) .sidebar{display:none}
+    .sidebar{width:100%;height:auto;position:relative;flex-direction:column;align-items:stretch;padding:10px 14px 16px}
     .sidebar .brand,.sidebar .brand-sub{display:none}
-    .nav-item{width:auto;flex:1;justify-content:center;text-align:center;font-size:12px;padding:9px 6px}
-    .nav-section{width:100%;margin:6px 4px 2px}
+    .nav-item{width:100%;flex:none;justify-content:flex-start;text-align:left;font-size:15px;padding:9px 10px}
+    .nav-section{width:auto;margin:10px 4px 4px}
     .nav-caret{display:none}
-    .sidebar-foot{margin-top:0;padding-top:0;border-top:none;order:99}
-    .logout-btn{width:auto;padding:9px 14px}
-    .main{padding:18px}
+    .sidebar-foot{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);order:99}
+    .logout-btn{width:100%;padding:11px}
+    .main{padding:14px}
     .form-row{grid-template-columns:1fr}
+    .panel-title{font-size:26px}
+    .list-item{flex-wrap:wrap;gap:10px 12px;padding:12px}
+    .list-item .info{min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+    .list-item .actions{flex:1 0 100%;justify-content:flex-end;gap:8px}
+    .list-item .meta{line-height:1.5}
+    .art-form-head{flex-wrap:wrap}
+    .art-form-btns{margin-left:auto}
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -188,15 +206,16 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.41</div>
+    <div class="build-tag">Build 7.42</div>
   </div>
 </div>
 
 <!-- APP -->
 <div id="app">
-  <div class="sidebar">
+  <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
+  <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.41</div>
+    <div class="brand-sub">Espace Admin · Build 7.42</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -216,7 +235,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.41</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.42</div>
     </div>
   </div>
 
@@ -318,10 +337,11 @@
 
     <!-- PANEL ARTICLES -->
     <div class="panel" id="panel-articles">
-      <div class="panel-title art-head">Gérer les articles <span class="art-pill" id="art-head-count"></span><span class="art-det" id="art-head-det"></span></div>
+      <div class="panel-title art-head">Gérer les articles <span class="art-pill" id="art-head-count"></span><span class="art-det" id="art-head-det"></span><button class="btn btn-primary art-new" id="article-new-btn" onclick="window.newArticle()">＋ Nouveau</button></div>
+<div class="art-toast" id="art-toast" role="status" aria-live="polite"></div>
 
-      <div class="card">
-        <div class="art-form-head"><h3 id="article-form-title">Nouvel article</h3><button class="btn btn-primary" id="article-save-top" onclick="window.saveArticle()">💾 Enregistrer</button></div>
+      <div class="card" id="article-form-card" style="display:none">
+        <div class="art-form-head"><h3 id="article-form-title">Nouvel article</h3><span class="art-form-btns"><button class="btn btn-ghost" onclick="window.cancelArticleForm()">Annuler</button><button class="btn btn-primary" id="article-save-top" onclick="window.saveArticle()">💾 Enregistrer</button></span></div>
         <input type="hidden" id="article-id">
         <div class="form-row">
           <div class="form-group">
@@ -414,7 +434,7 @@
 
         <div class="btn-row">
           <button class="btn btn-primary" onclick="window.saveArticle()">💾 Enregistrer</button>
-          <button class="btn btn-ghost" id="article-cancel" onclick="window.resetArticleForm()" style="display:none">Annuler</button>
+          <button class="btn btn-ghost" id="article-cancel" onclick="window.cancelArticleForm()">Annuler</button>
         </div>
         <div id="article-save-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
@@ -1219,8 +1239,19 @@ window.showPanel = function(name){
   navBtn.classList.add('active');
   if(navBtn._head && navBtn._head.classList.contains('folded')) navFold(navBtn._head, false, true); // la section de la page en cours reste dépliée
   if(name==='depots') renderDepotsList();
+  { const mt = document.getElementById('m-title'); if(mt) mt.textContent = navBtn.textContent.replace(/\s+/g,' ').trim().replace(/^\S+\s/,'').replace(/\d+$/,'').trim() || navBtn.textContent.trim(); window.closeMobileMenu(); }
   if(name==='etiquettes' && window.lblRender) window.lblRender();
   if(name==='inventaire' && window.invRender){ window.invRender(); const sc=document.getElementById('inv-scan'); if(sc) setTimeout(()=>sc.focus(),50); }
+};
+
+/* ---- Menu mobile (☰) ---- */
+window.toggleMobileMenu = function(){
+  const app = document.getElementById('app'), open = !app.classList.contains('menu-open');
+  app.classList.toggle('menu-open', open); document.getElementById('m-burger').setAttribute('aria-expanded', String(open));
+};
+window.closeMobileMenu = function(){
+  const app = document.getElementById('app'); if(!app) return;
+  app.classList.remove('menu-open'); const b = document.getElementById('m-burger'); if(b) b.setAttribute('aria-expanded','false');
 };
 
 /* ---- Menu : sections repliables (état mémorisé sur cet ordinateur) ---- */
@@ -1539,6 +1570,24 @@ window.previewArticlePhoto = function(ev){
   reader.readAsDataURL(file);
 };
 
+/* Formulaire article : fermé par défaut, ouvert par « Nouveau » ou « Modifier » */
+window.openArticleForm = function(){
+  document.getElementById('article-form-card').style.display = '';
+  document.getElementById('article-new-btn').style.display = 'none';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.closeArticleForm = function(){
+  document.getElementById('article-form-card').style.display = 'none';
+  document.getElementById('article-new-btn').style.display = '';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.newArticle = function(){ window.resetArticleForm(); window.openArticleForm(); setTimeout(()=>{ const n=document.getElementById('article-nom'); if(n) n.focus({preventScroll:true}); },50); };
+window.cancelArticleForm = function(){ window.resetArticleForm(); window.closeArticleForm(); };
+let artToastT = null;
+window.artToast = function(msg){
+  const el = document.getElementById('art-toast'); if(!el) return;
+  el.textContent = msg; clearTimeout(artToastT); artToastT = setTimeout(()=>{ el.textContent = ''; }, 3500);
+};
 window.resetArticleForm = function(){
   document.getElementById('article-id').value = '';
   document.getElementById('article-nom').value = '';
@@ -1566,7 +1615,6 @@ window.resetArticleForm = function(){
   renderArticleDepotInputs({});
   window.toggleDepotFields();
   document.getElementById('article-form-title').textContent = 'Nouvel article';
-  document.getElementById('article-cancel').style.display = 'none';
   document.getElementById('article-save-status').textContent = '';
   pendingPhotoFile = null;
   renderArticleCategorySelect('');
@@ -1657,8 +1705,10 @@ window.saveArticle = async function(){
   status.textContent = 'Enregistrement…';
   try{
     await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() });
-    status.textContent = '✓ Article enregistré';
+    status.textContent = '';
     window.resetArticleForm();
+    window.closeArticleForm();
+    window.artToast('✓ Article enregistré');
   }catch(e){
     alert('Erreur : '+e.message);
     status.textContent = '';
@@ -1699,8 +1749,7 @@ window.editArticle = function(id){
   pendingPhotoFile = null;
   renderArticleCategorySelect(it.category || '');
   document.getElementById('article-form-title').textContent = 'Modifier l\'article';
-  document.getElementById('article-cancel').style.display = 'inline-block';
-  window.scrollTo({top:0,behavior:'smooth'});
+  window.openArticleForm();
 };
 
 /* Bascule rapide Visible en ligne / Masqué, sans passer par le formulaire complet */
@@ -1767,7 +1816,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.41 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.42 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1882,7 +1931,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.41 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.42 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
