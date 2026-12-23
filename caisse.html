@@ -158,6 +158,9 @@ main{max-width:820px;margin:0 auto;padding:16px}
 .qty span{min-width:20px;text-align:center;font-weight:500}
 .cart-line .lt{font-weight:600;min-width:64px;text-align:right}
 .cart-line .del{color:var(--muted);font-size:18px;padding:4px}
+#cart-depot{gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+#cart-depot button{flex:1;min-width:80px;padding:9px 8px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-size:13px;color:var(--muted);cursor:pointer;font-family:inherit}
+#cart-depot button.on{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:600}
 .cart-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:14px;border-top:2px solid var(--violet-wash)}
 .cart-total .lbl{font-size:15px;color:var(--muted)}.cart-total .amt{font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--violet);font-weight:600}
 .discount-row{display:flex;align-items:center;gap:10px;padding:10px;background:var(--violet-wash);border-radius:10px;margin-top:8px}
@@ -390,7 +393,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.37</div>
+    <div class="sub">Caisse · Build 7.38</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -402,7 +405,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.37</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.38</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -480,6 +483,7 @@ nav{display:none}
       </div>
       <div class="card" id="cart-card">
         <h3 style="font-size:19px;margin-bottom:6px">Panier</h3>
+        <div id="cart-depot" style="display:none"></div>
         <div id="cart-lines"></div>
         <div id="cart-empty">Panier vide</div>
         <div id="discount-line" style="display:none"></div>
@@ -764,7 +768,6 @@ nav{display:none}
     <div class="field"><label>Date de la vente</label><input type="date" id="past-date"></div>
     <div class="field" style="margin-top:10px"><label>Libellé</label>
       <select id="past-label" onchange="document.getElementById('past-marche-field').style.display = this.value==='__marche__' ? 'block' : 'none'" style="width:100%;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-size:14px">
-        <option value="livin">🧸 Dépôt Dr Livin</option>
         <option value="hors">🏠 Vente hors marché</option>
         <option value="__marche__">🏪 Un marché…</option>
       </select>
@@ -1105,7 +1108,6 @@ nav{display:none}
       <div class="field" style="margin-bottom:8px"><label>Type de journée</label></div>
       <button type="button" class="btn btn-outline" id="dm-marche" style="margin-bottom:8px" onclick="pickDayMode('marche')">🏪 Marché</button>
       <button type="button" class="btn btn-outline" id="dm-hors" style="margin-bottom:8px" onclick="pickDayMode('hors')">🏠 Vente hors marché</button>
-      <button type="button" class="btn btn-outline" id="dm-livin" style="margin-bottom:8px" onclick="pickDayMode('livin')">🧸 Dépôt Dr Livin</button>
       <button type="button" class="btn btn-outline" id="dm-admin" style="margin-bottom:8px" onclick="pickDayMode('admin')">🗂 Administration</button>
       <div class="field" id="marche-field" style="margin-top:10px;display:none"><label>Nom du marché (obligatoire)</label><input type="text" id="marche-input" placeholder="Ex. : Tilff  →  Marché de Tilff" autocomplete="off" oninput="updateMarchePreview('marche-input','marche-preview')"><div id="marche-preview" style="font-size:13px;color:var(--violet);margin-top:6px;min-height:18px"></div></div>
     </div>
@@ -1297,6 +1299,7 @@ const FOND_CIBLE = 100; // objectif de fond de caisse — les versements visent 
 const VERSEMENT_MIN = 5; // en dessous de ce montant, pas de quoi se déplacer à la banque
 
 const DEFAULT_CATEGORIES = ["Bijoux", "Sacs & Crochet", "Bougies", "Divers"];
+const DEFAULT_DEPOTS = [{id:'livin', name:'Dr Livin'}]; // lieux de dépôt-vente (la liste réelle vient de l'admin)
 const DEFAULT_PRODUCTS = [
   {name:"Bracelet", price:12, category:"Bijoux"},{name:"Collier", price:18, category:"Bijoux"},{name:"Boucles d'oreilles", price:15, category:"Bijoux"},
   {name:"Bague", price:10, category:"Bijoux"},{name:"Sac crochet", price:35, category:"Sacs & Crochet"},{name:"Bougie", price:8, category:"Bougies"},
@@ -1425,6 +1428,7 @@ function normalise(s){
     marche: s.marche || '',
     products: (s.products && s.products.length) ? s.products : DEFAULT_PRODUCTS.slice(),
     categories: (s.categories && s.categories.length) ? s.categories : DEFAULT_CATEGORIES.slice(),
+    depots: (s.depots && s.depots.length) ? s.depots : DEFAULT_DEPOTS.slice(),
     sales: s.sales || [],
     movements: s.movements || [],
     closures: s.closures || [],
@@ -1698,7 +1702,7 @@ window.updateMarchePreview = function(srcId, dstId){
 let dayMode = '';
 function isForcedTest(){ return typeof FORCE_TEST !== 'undefined' && FORCE_TEST; }
 function applyDayModeUI(){
-  ['marche','hors','livin','admin'].forEach(k=>{
+  ['marche','hors','admin'].forEach(k=>{
     const b = document.getElementById('dm-'+k);
     if(b) b.className = 'btn ' + (dayMode===k ? 'btn-primary' : 'btn-outline');
   });
@@ -1729,7 +1733,6 @@ window.confirmFond = async function(){
     marche = marcheFullName(document.getElementById('marche-input').value);
     if(!marche){ toast("Indique le nom du marché"); return; }
   } else if(dayMode==='hors') marche = LBL_HORS;
-  else if(dayMode==='livin') marche = LBL_LIVIN;
   else if(dayMode==='admin') marche = LBL_ADMIN;
   else marche = LBL_TEST;
   // Administration : pas de vente, le fond de caisse reste inchangé
@@ -1861,7 +1864,10 @@ async function loadArticlesFromFirebase(){
       if(data.items && data.items.length){
         state.products = data.items;
         state.categories = (data.categories && data.categories.length) ? data.categories : DEFAULT_CATEGORIES.slice();
+        state.depots = (data.depots && data.depots.length) ? data.depots : DEFAULT_DEPOTS.slice();
+        if(cartDepot && !depotById(cartDepot)) cartDepot = '';
         save();
+        renderDepotPicker();
         renderProdGrid();
         console.log("Articles Firebase chargés:", data.items.length);
       }
@@ -1956,7 +1962,8 @@ function renderProdGrid(){
     const col = p.category ? (PROD_COLORS[catColorIdx[p.category]] || PROD_COLORS[0]) : PROD_COLORS[0];
     const hasInfo = p.photo || p.fournisseur || p.ean || p.description;
     const hasVariants = p.variants && p.variants.length;
-    const outOfStock = p.trackStock && !hasVariants && (p.stock==null || p.stock<=0);
+    const shownStock = stockShown(p, null);
+    const outOfStock = p.trackStock && !hasVariants && (shownStock==null || shownStock<=0);
     const wrap = document.createElement('div');
     wrap.style.cssText = 'position:relative';
     const b = document.createElement('button'); b.className = 'prod-btn' + (p.photo ? ' has-photo' : '') + (favEdit ? ' fav-manage' : '');
@@ -2020,7 +2027,7 @@ async function toggleFav(p){
     const t = list.find(x => (p.id && x.id === p.id) || x.name === p.name);
     if(!t) throw new Error('article introuvable');
     if(p.fav) t.fav = true; else delete t.fav;
-    await setDoc(ref, { items: list, categories: data.categories || [], updatedAt: new Date().toISOString() });
+    await setDoc(ref, { items: list, categories: data.categories || [], depots: data.depots || [], updatedAt: new Date().toISOString() });
   }catch(e){
     p.fav = !p.fav; save(); renderProdGrid(); // annule : le favori n'a pas pu être enregistré
     toast('Favori non enregistré (hors-ligne ?)');
@@ -2073,7 +2080,7 @@ window.openVariantPicker = function(p){
   box.innerHTML = '';
   p.variants.forEach(v=>{
     const vName = typeof v === 'string' ? v : v.name;
-    const vStock = typeof v === 'string' ? null : v.stock;
+    const vStock = typeof v === 'string' ? null : stockShown(p, v);
     const vPhoto = (typeof v === 'object' && v.photo) ? v.photo : (p.photo || '');
     const vPrice = (typeof v === 'object' && v.price!=null) ? v.price : p.price;
     const outOfStock = p.trackStock && vStock!=null && vStock<=0;
@@ -2105,7 +2112,7 @@ window.changeQty = function(i,d){
   renderCart();
 };
 window.removeLine = function(i){ cart.splice(i,1); renderCart(); };
-window.clearCart = function(){ if(cart.length && !confirm("Vider le panier ?")) return; cart=[]; cartDiscount=null; renderCart(); };
+window.clearCart = function(){ if(cart.length && !confirm("Vider le panier ?")) return; cart=[]; cartDiscount=null; cartDepot=''; renderCart(); renderProdGrid(); };
 /* Remise par article : l.disc = {type:'euro'|'percent', value, motif} — montant calculé sur la ligne entière */
 function lineGross(l){ return l.price*l.qty; }
 function lineDiscAmount(l){
@@ -2140,6 +2147,7 @@ function cartTotal(){
   return Math.max(cartSubtotal() - disc, 0);
 }
 function renderCart(){
+  renderDepotPicker();
   const box = document.getElementById('cart-lines');
   const empty = document.getElementById('cart-empty');
   const totRow = document.getElementById('cart-total-row');
@@ -2475,7 +2483,7 @@ window.copySumUpAmount = function(){
 function savePendingCart(){
   try{
     localStorage.setItem('sumup_pending', JSON.stringify({
-      cart, cartDiscount, payParts, marche: state.marche, ticketCounter: state.ticketCounter, pastSale,
+      cart, cartDiscount, payParts, cartDepot, marche: state.marche, ticketCounter: state.ticketCounter, pastSale,
       ts: Date.now()
     }));
   }catch(e){}
@@ -2543,6 +2551,7 @@ function restorePendingCart(){
     cart = pending.cart || [];
     cartDiscount = pending.cartDiscount || null;
     payParts = pending.payParts || [];
+    cartDepot = (pending.cartDepot && depotById(pending.cartDepot)) ? pending.cartDepot : '';
     if(pending.marche) state.marche = pending.marche;
     if(pending.pastSale && pending.pastSale.date){ pastSale = pending.pastSale; renderPastBanner(); }
     renderCart();
@@ -2577,9 +2586,32 @@ window.confirmExternal = function(method, provider, cardType){
   finalizeSale();
 };
 
+/* ============ DÉPÔTS (stock par lieu) ============ */
+/* Un article « géré en dépôt » (p.depot) a un stock « chez moi » (stock) et un stock par dépôt (stockDep[idDépôt]).
+   Le lieu est choisi vente par vente (cartDepot) : '' = chez moi. */
+let cartDepot = '';
+function depotById(id){ return (state.depots||[]).find(d=>d.id===id) || null; }
+function depotLabel(d){ return 'Dépôt ' + d.name; }
+function curDepot(){ return pastSale ? (pastSale.depot||'') : cartDepot; }
+/* Stock affiché pour un article (p) ou une déclinaison (v) selon le lieu de la vente en cours */
+function stockShown(p, v){
+  const src = v || p, d = curDepot();
+  if(d && p.depot) return (src.stockDep && src.stockDep[d]!=null) ? src.stockDep[d] : 0;
+  return src.stock;
+}
+function renderDepotPicker(){
+  const box = document.getElementById('cart-depot'); if(!box) return;
+  const deps = state.depots || [];
+  if(!deps.length || pastSale){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'flex';
+  box.innerHTML = `<button type="button" data-dep="" class="${cartDepot?'':'on'}" onclick="setCartDepot(this.dataset.dep)">🏠 Moi</button>`
+    + deps.map(d=>`<button type="button" data-dep="${esc(d.id)}" class="${cartDepot===d.id?'on':''}" onclick="setCartDepot(this.dataset.dep)">🧸 ${esc(d.name)}</button>`).join('');
+}
+window.setCartDepot = function(id){ cartDepot = id || ''; renderDepotPicker(); renderProdGrid(); };
+
 /* Ajuste le stock des articles suivis après une vente (delta=-1) ou une annulation (delta=+1).
    Non bloquant : si ça échoue (offline...), la vente elle-même n'est jamais impactée. */
-async function adjustStockForSale(items, delta){
+async function adjustStockForSale(items, delta, depot){
   if(mode==='test'){ console.log("Mode test : stock réel non modifié"); return; }
   try{
     const snap = await getDoc(doc(db, "lylou_vely", "articles"));
@@ -2591,16 +2623,21 @@ async function adjustStockForSale(items, delta){
       const baseName = it.baseName || it.name;
       const prod = list.find(p=>p.name===baseName);
       if(!prod || !prod.trackStock) return;
+      const useDep = !!depot && !!prod.depot; // article géré en dépôt vendu depuis un dépôt → stock du dépôt
+      const bump = o=>{
+        if(useDep){ o.stockDep = o.stockDep || {}; o.stockDep[depot] = (o.stockDep[depot]||0) + delta*it.qty; }
+        else o.stock = (o.stock||0) + delta*it.qty;
+        changed = true;
+      };
       if(it.variant && prod.variants && prod.variants.length && typeof prod.variants[0]==='object'){
         const v = prod.variants.find(x=>x.name===it.variant);
-        if(v){ v.stock = (v.stock||0) + delta*it.qty; changed = true; }
+        if(v) bump(v);
       } else if(!prod.variants || !prod.variants.length){
-        prod.stock = (prod.stock||0) + delta*it.qty;
-        changed = true;
+        bump(prod);
       }
     });
     if(changed){
-      await setDoc(doc(db, "lylou_vely", "articles"), { items: list, categories: data.categories||[], updatedAt: new Date().toISOString() });
+      await setDoc(doc(db, "lylou_vely", "articles"), { items: list, categories: data.categories||[], depots: data.depots||[], updatedAt: new Date().toISOString() });
       state.products = list; save(); renderProdGrid();
     }
   }catch(e){
@@ -2610,6 +2647,7 @@ async function adjustStockForSale(items, delta){
 
 /* ============ VENTE À UNE DATE PASSÉE (QR / carte uniquement) ============ */
 function renderPastBanner(){
+  renderDepotPicker(); renderProdGrid(); // le lieu d'une vente datée vient de son libellé : le sélecteur se masque, le stock affiché suit
   const b = document.getElementById('past-banner'); if(!b) return;
   b.style.display = pastSale ? 'flex' : 'none';
   if(pastSale) document.getElementById('past-banner-txt').textContent = '🕘 Vente datée du '+pastSale.date.split('-').reverse().join('/')+' · '+labelDisplay(pastSale.marche)+' · QR / carte uniquement';
@@ -2620,22 +2658,30 @@ window.openPastSale = function(){
   const y = localDateStr(d);
   const inp = document.getElementById('past-date');
   inp.max = y; inp.value = y;
-  document.getElementById('past-label').value = 'livin';
+  renderPastLabelOptions();
   document.getElementById('past-marche-field').style.display = 'none';
   document.getElementById('past-marche').value = ''; document.getElementById('past-marche-preview').textContent = '';
   document.getElementById('past-overlay').classList.remove('hidden');
 };
+/* Libellés proposés pour une vente passée : un par dépôt, puis hors marché, puis un marché */
+function renderPastLabelOptions(){
+  const sel = document.getElementById('past-label'); if(!sel) return;
+  sel.innerHTML = (state.depots||[]).map(d=>`<option value="dep:${esc(d.id)}">🧸 ${esc(depotLabel(d))}</option>`).join('')
+    + '<option value="hors">🏠 Vente hors marché</option><option value="__marche__">🏪 Un marché…</option>';
+  sel.selectedIndex = 0;
+}
 window.closePastSale = function(){ document.getElementById('past-overlay').classList.add('hidden'); };
 window.confirmPastSale = function(){
   const date = document.getElementById('past-date').value;
   if(!date || date >= todayStr()){ toast("Choisis une date avant aujourd'hui (sinon, fais une vente normale)"); return; }
   const k = document.getElementById('past-label').value;
-  let marche;
-  if(k==='livin') marche = LBL_LIVIN;
+  let marche, depotId = '';
+  if(k.startsWith('dep:')){ const d = depotById(k.slice(4)); if(!d){ toast("Dépôt introuvable"); return; } marche = depotLabel(d); depotId = d.id; }
   else if(k==='hors') marche = LBL_HORS;
   else { marche = marcheFullName(document.getElementById('past-marche').value); if(!marche){ toast("Indique le nom du marché"); return; } }
   if(hasClosureFor(date) && !confirm("La clôture Z du "+date.split('-').reverse().join('/')+" existe déjà.\n\nLa vente QR / carte sera ajoutée à cette journée : tu pourras réimprimer la clôture depuis le Journal (elle se recalcule).\n\nContinuer ?")) return;
   pastSale = {date, marche};
+  if(depotId) pastSale.depot = depotId;
   closePastSale(); renderPastBanner();
   window.go('vente');
   toast("Vente datée du "+date.split('-').reverse().join('/')+" — compose la vente puis encaisse en QR ou carte");
@@ -2656,11 +2702,13 @@ async function finalizeSale(){
   const total = cartTotal();
   state.ticketCounter += 1;
   const ref = makeRef(state.ticketCounter);
+  const saleDepot = pastSale ? (pastSale.depot||'') : cartDepot;
+  const depObj = saleDepot ? depotById(saleDepot) : null;
   const methods = [...new Set(payParts.map(p=>p.method))];
   const saleMethod = methods.length > 1 ? 'mix' : methods[0];
   const sale = {
     id: Date.now(), num: state.ticketCounter, ref,
-    time: nowTime(), date: pastSale ? pastSale.date : state.day, marche: pastSale ? pastSale.marche : (state.marche || ''),
+    time: nowTime(), date: pastSale ? pastSale.date : state.day, marche: pastSale ? pastSale.marche : (depObj ? depotLabel(depObj) : (state.marche || '')),
     items: cart.map(l=>{
       const it = {name:l.name,price:l.price,qty:l.qty,baseName:l.baseName||l.name,variant:l.variant||null};
       if(l.disc && lineDiscAmount(l)>0) it.disc = {type:l.disc.type, value:(l.disc.promo && l.disc.type==='euro') ? Math.round(l.disc.value*l.qty*100)/100 : l.disc.value, motif:l.disc.motif||'', amount:lineDiscAmount(l)};
@@ -2675,17 +2723,18 @@ async function finalizeSale(){
     extra: payParts.find(p=>p.method==='especes')?.extra || {},
   };
   const wasPast = pastSale ? {date: pastSale.date, marche: pastSale.marche} : null;
+  if(saleDepot && (depObj || pastSale)) sale.depot = saleDepot; // vente d'un dépôt : stock du dépôt décompté, libellé « Dépôt … »
   if(wasPast) sale.enteredAt = {date: todayStr(), time: nowTime()}; // transparence : vente saisie après coup
   state.sales.push(sale);
   save();
   saveSale(sale);      // Firestore async (non bloquant)
   saveConfig();        // met à jour ticketCounter
-  adjustStockForSale(sale.items, -1); // décompte le stock (non bloquant)
+  adjustStockForSale(sale.items, -1, sale.depot||''); // décompte le stock (non bloquant)
   closePay();
   showTicket(sale);
-  cart=[]; payParts=[]; cartDiscount=null;
+  cart=[]; payParts=[]; cartDiscount=null; cartDepot='';
   pastSale = null; renderPastBanner();
-  renderCart(); renderHeaderKPIs();
+  renderCart(); renderProdGrid(); renderHeaderKPIs();
   if(wasPast) offerClosureForPastSale(wasPast.date, wasPast.marche);
 }
 
@@ -4107,7 +4156,7 @@ window.cancelSale = async function(id){
   if(!confirm(msg)) return;
   sale.cancelled = true; sale.cancelledAt = nowTime();
   save(); saveSale(sale);
-  adjustStockForSale(sale.items, +1); // restaure le stock (non bloquant)
+  adjustStockForSale(sale.items, +1, sale.depot||''); // restaure le stock (non bloquant)
   renderJournal(); renderCaisse(); renderHeaderKPIs();
   toast("Ticket "+sale.ref+" annulé");
 };

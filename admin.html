@@ -169,7 +169,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.37</div>
+    <div class="build-tag">Build 7.38</div>
   </div>
 </div>
 
@@ -177,11 +177,11 @@
 <div id="app">
   <div class="sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.37</div>
+    <div class="brand-sub">Espace Admin · Build 7.38</div>
 
     <div class="nav-section">🛍️ Lylou-Vely</div>
     <button class="nav-item active" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
-    <button class="nav-item" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories</button>
+    <button class="nav-item" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories &amp; dépôts</button>
     <button class="nav-item" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
     <button class="nav-item" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
     <button class="nav-item" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
@@ -197,7 +197,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.37</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.38</div>
     </div>
   </div>
 
@@ -371,8 +371,15 @@
           <label style="margin:0">Suivre le stock ?</label>
         </div>
         <div class="form-group" id="article-stock-row" style="display:none">
-          <label>Quantité en stock</label>
+          <label>Quantité en stock (chez moi)</label>
           <input type="number" step="1" min="0" id="article-stock" placeholder="Ex. 10">
+        </div>
+        <div class="form-group" id="article-depot-row" style="display:none">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="article-depot" onchange="window.toggleDepotFields()" style="width:auto">
+            <label style="margin:0">🧸 Géré en dépôt (un stock par lieu)</label>
+          </div>
+          <div id="article-stock-dep" style="display:none;margin-top:8px"></div>
         </div>
         <div class="form-group">
           <label>🐾 Reversement ASBL (€ par article vendu) — articles sans déclinaison</label>
@@ -508,6 +515,10 @@
       <div class="panel-sub">Scanne les produits avec ton lecteur : chaque scan ajoute 1 à la quantité comptée. Le stock n'est modifié qu'à la validation.</div>
 
       <div class="card">
+        <div class="form-group" style="margin-bottom:10px">
+          <label>📍 Où comptes-tu ?</label>
+          <select id="inv-where" onchange="window.invWhere(this.value)" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:10px;font-size:14px"></select>
+        </div>
         <input type="text" id="inv-scan" class="inv-scan" placeholder="📷 Scanne un code-barres ici…" autocomplete="off" onkeydown="window.invScanKey(event)">
         <div id="inv-msg" style="margin-top:10px;font-size:14px"></div>
       </div>
@@ -547,8 +558,8 @@
 
     <!-- PANEL CATÉGORIES -->
     <div class="panel" id="panel-categories">
-      <div class="panel-title">Gérer les catégories</div>
-      <div class="panel-sub">Crée, renomme ou supprime les catégories utilisées par tes articles</div>
+      <div class="panel-title">Catégories &amp; dépôts</div>
+      <div class="panel-sub">Gère les catégories de tes articles et les lieux de dépôt-vente</div>
 
       <div class="card">
         <h3>Catégories</h3>
@@ -562,6 +573,16 @@
         </div>
         <div class="search-count" id="cat-count"></div>
         <div id="categories-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>🧸 Dépôts</h3>
+        <p style="font-size:12.5px;color:#888;margin:0 0 10px">Les lieux où tu déposes des produits en vente (Dr Livin, toiletteur…). Chaque dépôt a son propre stock par article ; la caisse te laisse choisir le lieu à chaque vente.</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input type="text" id="new-depot-input" placeholder="Nouveau dépôt… (ex. Toiletteur Beaufays)" style="flex:1;padding:10px;border:1.5px solid #ddd;border-radius:10px" onkeydown="if(event.key==='Enter')window.addDepot()">
+          <button class="btn btn-primary" style="width:auto;padding:10px 16px" onclick="window.addDepot()">＋ Ajouter</button>
+        </div>
+        <div id="depots-list"></div>
       </div>
     </div>
 
@@ -1367,7 +1388,8 @@ onSnapshot(query(marchesCol, orderBy("creeLe","asc")), snap=>{
 });
 
 /* ---- Articles : état local + catégories ---- */
-let articlesCache = { items: [], categories: [] };
+const DEFAULT_DEPOTS = [{ id: 'livin', name: 'Dr Livin' }]; // lieux de dépôt-vente (modifiables dans Catégories & dépôts)
+let articlesCache = { items: [], categories: [], depots: DEFAULT_DEPOTS.map(d => ({ ...d })) };
 let pendingPhotoFile = null;
 const DEFAULT_ARTICLE_CATEGORIES = ["Bijoux", "Sacs & Crochet", "Bougies", "Divers"];
 const articlesDocRef = doc(db, "lylou_vely", "articles");
@@ -1387,7 +1409,7 @@ window.handleArticleCategoryChange = function(sel){
   renderArticleCategorySelect(name);
 };
 
-window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price='', reversement='', eanInt='', labelPrinted=false){
+window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price='', reversement='', eanInt='', labelPrinted=false, stockDep={}){
   const ed = document.getElementById('variants-editor');
   const row = document.createElement('div'); row.className = 'variant-row-block';
   row._existingPhoto = photoUrl || '';
@@ -1409,6 +1431,9 @@ window.addVariantRow = function(name='', ean='', stock='', photoUrl='', price=''
       <input class="vr-eanint" style="width:150px" placeholder="Ex. 2000000000015" value="${String(eanInt||'').replace(/"/g,'&quot;')}">
       <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="window.genEanIntRow(this)">⚙️ Générer</button>
     </div>
+    <div class="variant-asbl-row variant-dep-row" style="display:${depFieldsVisible() ? '' : 'none'};flex-wrap:wrap">
+      ${depList().map(d => `<span>🧸 ${ndfEsc(d.name)}</span><input class="vr-dep" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${stockDep && stockDep[d.id] != null ? stockDep[d.id] : ''}">`).join('')}
+    </div>
     <div class="variant-asbl-row">
       <span>🐾 Reversement ASBL (€)</span>
       <input class="vr-reverse" type="number" step="0.01" min="0" placeholder="0,00" value="${reversement!==''&&reversement!=null?reversement:''}">
@@ -1428,7 +1453,7 @@ window.previewVariantPhoto = function(ev){
   };
   reader.readAsDataURL(file);
 };
-async function readVariantRows(articleId){
+async function readVariantRows(articleId, withDep){
   const rows = document.querySelectorAll('#variants-editor .variant-row-block');
   const list = [];
   for(const row of rows){
@@ -1449,7 +1474,9 @@ async function readVariantRows(articleId){
       await uploadBytes(sRef, file);
       photo = await getDownloadURL(sRef);
     }
-    list.push({ name, ean, eanInt, labelPrinted: !!(row._labelPrinted && row._codesKey === ean + '|' + eanInt), stock: isNaN(stockVal) ? 0 : stockVal, photo, price: isNaN(priceVal) ? null : priceVal, reversement: (isNaN(reverseVal) || reverseVal<=0) ? null : reverseVal });
+    const vObj = { name, ean, eanInt, labelPrinted: !!(row._labelPrinted && row._codesKey === ean + '|' + eanInt), stock: isNaN(stockVal) ? 0 : stockVal, photo, price: isNaN(priceVal) ? null : priceVal, reversement: (isNaN(reverseVal) || reverseVal<=0) ? null : reverseVal };
+    if(withDep){ vObj.stockDep = {}; row.querySelectorAll('.vr-dep').forEach(i => { const n = parseInt(i.value, 10); if(n > 0) vObj.stockDep[i.dataset.dep] = n; }); }
+    list.push(vObj);
   }
   return list;
 }
@@ -1472,6 +1499,8 @@ window.updatePromoHint = function(){
 window.toggleStockField = function(){
   const checked = document.getElementById('article-track-stock').checked;
   document.getElementById('article-stock-row').style.display = checked ? '' : 'none';
+  document.getElementById('article-depot-row').style.display = checked ? '' : 'none';
+  window.toggleDepotFields();
 };
 
 window.previewArticlePhoto = function(ev){
@@ -1508,6 +1537,10 @@ window.resetArticleForm = function(){
   document.getElementById('article-track-stock').checked = false;
   document.getElementById('article-stock').value = '';
   document.getElementById('article-stock-row').style.display = 'none';
+  document.getElementById('article-depot').checked = false;
+  document.getElementById('article-depot-row').style.display = 'none';
+  renderArticleDepotInputs({});
+  window.toggleDepotFields();
   document.getElementById('article-form-title').textContent = 'Nouvel article';
   document.getElementById('article-cancel').style.display = 'none';
   document.getElementById('article-save-status').textContent = '';
@@ -1545,10 +1578,11 @@ window.saveArticle = async function(){
   }
 
   const trackStock = document.getElementById('article-track-stock').checked;
+  const depot = trackStock && document.getElementById('article-depot').checked;
   status.textContent = 'Envoi des photos de déclinaisons…';
   let variants;
   try{
-    variants = await readVariantRows(id);
+    variants = await readVariantRows(id, depot);
   }catch(e){
     alert('Erreur lors de l\'envoi d\'une photo de déclinaison : '+e.message);
     status.textContent = '';
@@ -1585,6 +1619,8 @@ window.saveArticle = async function(){
     trackStock,
     stock: (trackStock && variants.length===0) ? (isNaN(stockVal) ? (existing.stock||0) : stockVal) : null,
   };
+  if(depot){ item.depot = true; if(!variants.length) item.stockDep = readItemDepStock(); }
+  else if(existing.depot && depTotalStock(existing) > 0 && !confirm('Cet article a encore du stock en dépôt (' + depTotalStock(existing) + ' pièce(s)).\n\nDécocher « Géré en dépôt » efface ces quantités. Continuer ?')){ status.textContent = ''; return; }
   item.labelPrinted = !!(existing.labelPrinted && (existing.ean||'') === item.ean && (existing.eanInt||'') === item.eanInt);
   const dups = eanFindDup(id, [item.ean, item.eanInt].concat(variants.map(v=>v.ean), variants.map(v=>v.eanInt)));
   if(dups.length && !confirm('Ce code est déjà utilisé :\n• ' + dups.join('\n• ') + '\n\nEnregistrer quand même ?')){ status.textContent = ''; return; }
@@ -1596,7 +1632,7 @@ window.saveArticle = async function(){
 
   status.textContent = 'Enregistrement…';
   try{
-    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, updatedAt: new Date().toISOString() });
+    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() });
     status.textContent = '✓ Article enregistré';
     window.resetArticleForm();
   }catch(e){
@@ -1620,7 +1656,7 @@ window.editArticle = function(id){
   document.getElementById('variants-editor').innerHTML = '';
   (it.variants||[]).forEach(v=>{
     if(typeof v === 'string') window.addVariantRow(v, '', ''); // migration ancien format (texte simple)
-    else window.addVariantRow(v.name||'', v.ean||'', v.stock!=null?v.stock:'', v.photo||'', v.price!=null?v.price:'', v.reversement!=null?v.reversement:'', v.eanInt||'', !!v.labelPrinted);
+    else window.addVariantRow(v.name||'', v.ean||'', v.stock!=null?v.stock:'', v.photo||'', v.price!=null?v.price:'', v.reversement!=null?v.reversement:'', v.eanInt||'', !!v.labelPrinted, v.stockDep||{});
   });
   document.getElementById('article-reversement').value = it.reversement!=null ? it.reversement : '';
   document.getElementById('article-online').checked = !!it.online;
@@ -1632,6 +1668,10 @@ window.editArticle = function(id){
   document.getElementById('article-track-stock').checked = !!it.trackStock;
   document.getElementById('article-stock').value = (it.trackStock && it.stock!=null) ? it.stock : '';
   document.getElementById('article-stock-row').style.display = it.trackStock ? '' : 'none';
+  document.getElementById('article-depot-row').style.display = it.trackStock ? '' : 'none';
+  document.getElementById('article-depot').checked = !!it.depot;
+  renderArticleDepotInputs(it.stockDep || {});
+  window.toggleDepotFields();
   pendingPhotoFile = null;
   renderArticleCategorySelect(it.category || '');
   document.getElementById('article-form-title').textContent = 'Modifier l\'article';
@@ -1645,7 +1685,7 @@ window.toggleArticleOnline = async function(id){
   if(!it) return;
   it.online = !it.online;
   try{
-    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, updatedAt: new Date().toISOString() });
+    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() });
   }catch(e){
     it.online = !it.online; // annule le changement local si l'enregistrement échoue
     alert('Erreur : '+e.message);
@@ -1657,14 +1697,14 @@ window.deleteArticle = async function(id){
   const it = articlesCache.items.find(x=>x.id===id);
   articlesCache.items = articlesCache.items.filter(x=>x.id!==id);
   try{
-    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, updatedAt: new Date().toISOString() });
+    await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() });
     if(it && it.photo){ try{ await deleteObject(ref(storage, it.photo)); }catch(e){} }
   }catch(e){ alert('Erreur : '+e.message); }
 };
 
 /* Sauvegarde le doc articles complet (items + categories) */
 async function persistArticlesDoc(){
-  await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, updatedAt: new Date().toISOString() });
+  await setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() });
 }
 
 window.addCategory = async function(){
@@ -1703,7 +1743,127 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.37 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.38 ================= */
+/* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
+function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
+function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
+function depGet(src, dep){ return dep ? ((src.stockDep && src.stockDep[dep] != null) ? src.stockDep[dep] : 0) : (src.stock != null ? src.stock : 0); }
+function depSet(src, dep, n){ if(dep){ src.stockDep = src.stockDep || {}; src.stockDep[dep] = n; } else src.stock = n; }
+function depUnits(it){ return (it.variants && it.variants.length && typeof it.variants[0] === 'object') ? it.variants.map(v => ({ name: v.name, src: v })) : [{ name: it.name, src: it }]; }
+function depTotalStock(it){ return depUnits(it).concat([{ src: it }]).reduce((a, u) => a + Object.values(u.src.stockDep || {}).reduce((b, n) => b + (n > 0 ? n : 0), 0), 0); }
+function depFieldsVisible(){
+  const t = document.getElementById('article-track-stock'), d = document.getElementById('article-depot');
+  return !!(t && d && t.checked && d.checked);
+}
+function depTag(it, src){
+  if(!it.depot || !it.trackStock) return '';
+  return depList().map(d => ` · <span style="color:#6b3fa0">🧸 ${ndfEsc(d.name)} : <b>${depGet(src, d.id)}</b></span>`).join('');
+}
+function renderArticleDepotInputs(vals){
+  const box = document.getElementById('article-stock-dep'); if(!box) return;
+  box.innerHTML = depList().map(d => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧸 Stock chez ${ndfEsc(d.name)}</span><input class="sd-in" data-dep="${ndfEsc(d.id)}" type="number" step="1" min="0" placeholder="0" value="${vals && vals[d.id] != null ? vals[d.id] : ''}" style="width:90px"></div>`).join('')
+    + '<p style="font-size:12px;color:#888;margin:4px 0 0">Avec des déclinaisons, indique le stock de chaque dépôt sur chaque déclinaison. Tu peux corriger ce qu\'il reste chez le dépositaire ici à tout moment.</p>';
+}
+function readItemDepStock(){
+  const o = {};
+  document.querySelectorAll('#article-stock-dep .sd-in').forEach(i => { const n = parseInt(i.value, 10); if(n > 0) o[i.dataset.dep] = n; });
+  return o;
+}
+window.toggleDepotFields = function(){
+  const on = depFieldsVisible();
+  const box = document.getElementById('article-stock-dep'); if(box) box.style.display = on ? '' : 'none';
+  document.querySelectorAll('#variants-editor .variant-dep-row').forEach(r => { r.style.display = on ? '' : 'none'; });
+};
+
+function depSlug(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'depot'; }
+function renderDepotsList(){
+  const box = document.getElementById('depots-list');
+  if(box){
+    if(!depList().length) box.innerHTML = '<div class="empty-msg">Aucun dépôt pour le moment.</div>';
+    else box.innerHTML = depList().map(d => {
+      const n = articlesCache.items.filter(it => it.depot).length, tot = articlesCache.items.reduce((a, it) => a + depUnits(it).reduce((b, u) => b + depGet(u.src, d.id), 0) * (it.depot ? 1 : 0), 0);
+      return `<div class="list-item"><div class="info"><div class="nom">🧸 ${ndfEsc(d.name)}</div><div class="meta">Libellé en caisse : « Dépôt ${ndfEsc(d.name)} » · ${tot} pièce(s) en stock chez lui · ${n} article(s) gérés en dépôt</div></div><div class="actions"><button class="icon-btn edit" onclick="window.renameDepot('${ndfEsc(d.id)}')">✏️</button><button class="icon-btn del" onclick="window.deleteDepot('${ndfEsc(d.id)}')">🗑️</button></div></div>`;
+    }).join('');
+  }
+  if(window.invRender) window.invRender();
+}
+window.addDepot = async function(){
+  const input = document.getElementById('new-depot-input');
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if(!name) return;
+  if(depList().some(d => depSlug(d.name) === depSlug(name))){ alert('Ce dépôt existe déjà.'); return; }
+  let id = depSlug(name), k = 2; while(depList().some(d => d.id === id)) id = depSlug(name) + '-' + (k++);
+  articlesCache.depots = depList().concat([{ id, name }]);
+  try{ await persistArticlesDoc(); input.value = ''; }catch(e){ alert('Erreur : ' + e.message); }
+};
+window.renameDepot = async function(id){
+  const d = depList().find(x => x.id === id); if(!d) return;
+  const name = (prompt('Renommer le dépôt :\n(les anciennes ventes gardent l\'ancien libellé dans le journal)', d.name) || '').trim().replace(/\s+/g, ' ');
+  if(!name || name === d.name) return;
+  if(depList().some(x => x.id !== id && depSlug(x.name) === depSlug(name))){ alert('Un dépôt porte déjà ce nom.'); return; }
+  d.name = name;
+  try{ await persistArticlesDoc(); }catch(e){ alert('Erreur : ' + e.message); }
+};
+window.deleteDepot = async function(id){
+  const d = depList().find(x => x.id === id); if(!d) return;
+  const left = articlesCache.items.reduce((a, it) => a + depUnits(it).reduce((b, u) => b + depGet(u.src, id), 0), 0);
+  if(!confirm(`Supprimer le dépôt « ${d.name} » ?` + (left > 0 ? `\n\n⚠️ ${left} pièce(s) y sont encore comptées : ces quantités seront effacées (pense à les transférer chez toi avant si besoin).` : '') + '\n\nLes anciennes ventes restent dans le journal.')) return;
+  articlesCache.depots = depList().filter(x => x.id !== id);
+  articlesCache.items.forEach(it => { [it].concat(it.variants && typeof it.variants[0] === 'object' ? it.variants : []).forEach(o => { if(o.stockDep) delete o.stockDep[id]; }); });
+  try{ await persistArticlesDoc(); }catch(e){ alert('Erreur : ' + e.message); }
+};
+
+/* ---- Transfert de stock : chez moi ⇄ dépôt, ou dépôt ⇄ dépôt ---- */
+let depTrItem = null;
+function depPlaces(){ return [{ id: '', name: 'Chez moi' }].concat(depList()); }
+window.depTransfer = function(id){
+  const it = articlesCache.items.find(x => x.id === id);
+  if(!it || !it.depot || !it.trackStock){ alert('Cet article n\'est pas géré en dépôt (coche « Géré en dépôt » sur sa fiche).'); return; }
+  depTrItem = id;
+  const old = document.getElementById('dep-tr-overlay'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'dep-tr-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+  const opts = depPlaces().map(p => `<option value="${ndfEsc(p.id)}">${ndfEsc(p.name)}</option>`).join('');
+  ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px">
+    <h3 style="margin:0 0 12px">↔️ Transférer — ${ndfEsc(it.name)}</h3>
+    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <label style="flex:1;min-width:140px;font-size:13px">De<select id="dtr-from" onchange="window.depTrRender()" style="width:100%;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin-top:4px">${opts}</select></label>
+      <label style="flex:1;min-width:140px;font-size:13px">Vers<select id="dtr-to" onchange="window.depTrRender()" style="width:100%;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin-top:4px">${opts}</select></label>
+    </div>
+    <div id="dtr-rows"></div>
+    <div id="dtr-msg" style="font-size:13px;color:var(--red);min-height:18px;margin-top:8px"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-primary" onclick="window.depTrGo()">✅ Valider le transfert</button>
+      <button class="btn btn-ghost" onclick="window.depTrClose()">Annuler</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const places = depPlaces();
+  document.getElementById('dtr-from').value = '';
+  document.getElementById('dtr-to').value = places.length > 1 ? places[1].id : '';
+  window.depTrRender();
+};
+window.depTrClose = function(){ const o = document.getElementById('dep-tr-overlay'); if(o) o.remove(); depTrItem = null; };
+window.depTrRender = function(){
+  const it = articlesCache.items.find(x => x.id === depTrItem); if(!it) return;
+  const from = document.getElementById('dtr-from').value, to = document.getElementById('dtr-to').value;
+  const keep = {}; document.querySelectorAll('#dtr-rows .dtr-q').forEach(i => { keep[i.dataset.i] = i.value; });
+  document.getElementById('dtr-rows').innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:#888"><th>Produit</th><th>${ndfEsc(depName(from))}</th><th>${ndfEsc(depName(to))}</th><th>À transférer</th></tr></thead><tbody>`
+    + depUnits(it).map((u, i) => `<tr style="border-top:1px solid #eee"><td style="padding:6px 4px">${ndfEsc(u.name)}</td><td>${depGet(u.src, from)}</td><td>${depGet(u.src, to)}</td><td><input class="dtr-q" data-i="${i}" type="number" min="0" step="1" value="${keep[i] != null ? keep[i] : ''}" placeholder="0" style="width:80px;padding:6px;border:1.5px solid #ddd;border-radius:8px"></td></tr>`).join('') + '</tbody></table>';
+};
+window.depTrGo = async function(){
+  const it = articlesCache.items.find(x => x.id === depTrItem); if(!it) return;
+  const from = document.getElementById('dtr-from').value, to = document.getElementById('dtr-to').value, msg = document.getElementById('dtr-msg');
+  if(from === to){ msg.textContent = 'Choisis deux lieux différents.'; return; }
+  const units = depUnits(it);
+  const rows = units.map((u, i) => ({ u, q: parseInt((document.querySelector(`#dtr-rows .dtr-q[data-i="${i}"]`) || {}).value, 10) || 0 })).filter(r => r.q > 0);
+  if(!rows.length){ msg.textContent = 'Indique au moins une quantité.'; return; }
+  const bad = rows.find(r => r.q > depGet(r.u.src, from));
+  if(bad){ msg.textContent = `${bad.u.name} : seulement ${depGet(bad.u.src, from)} disponible(s) chez « ${depName(from)} ».`; return; }
+  rows.forEach(r => { depSet(r.u.src, from, depGet(r.u.src, from) - r.q); depSet(r.u.src, to, depGet(r.u.src, to) + r.q); });
+  try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
+};
+
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.38 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -2064,17 +2224,18 @@ window.lstGenerate = function(){
 
 /* ---- Inventaire : un comptage = { startedAt, counts:{clé:n}, order:[clés], validatedAt?, before? } ---- */
 const INV_LS = 'lv_inventaire_en_cours';
-let inv = null, invLast = null;
+let inv = null, invLast = null, invWhereSel = '';
 function invSave(){ try{ if(inv && !inv.validatedAt) localStorage.setItem(INV_LS, JSON.stringify(inv)); else localStorage.removeItem(INV_LS); }catch(e){} }
-function invLoad(){ try{ const s = localStorage.getItem(INV_LS); if(s) inv = JSON.parse(s); }catch(e){ inv = null; } }
-function invStart(){ inv = { startedAt: new Date().toISOString(), counts: {}, order: [] }; invLast = null; invSave(); }
+function invLoad(){ try{ const s = localStorage.getItem(INV_LS); if(s){ inv = JSON.parse(s); invWhereSel = inv.where || ''; } }catch(e){ inv = null; } }
+const invWhereCur = () => (inv && !inv.validatedAt) ? (inv.where || '') : invWhereSel;
+function invStart(){ inv = { startedAt: new Date().toISOString(), counts: {}, order: [], where: invWhereSel || '' }; invLast = null; invSave(); }
 function invUnit(key){
   const [id, vi] = key.split('|'), it = articlesCache.items.find(x => x.id === id);
   if(!it) return null;
   const idx = parseInt(vi, 10), v = idx >= 0 && it.variants && typeof it.variants[idx] === 'object' ? it.variants[idx] : null;
   if(idx >= 0 && !v) return null;
   const src = v || it;
-  return { key, it, v, idx, src, name: it.name + (v ? ' – ' + v.name : ''), cat: it.category || '', tracked: !!it.trackStock, theo: src.stock != null ? src.stock : 0, code: eanNormalize(src.ean) || eanNormalize(src.eanInt) || String(src.ean || src.eanInt || '') };
+  return { key, it, v, idx, src, name: it.name + (v ? ' – ' + v.name : ''), cat: it.category || '', tracked: !!it.trackStock, theo: depGet(src, (inv && inv.where) || ''), code: eanNormalize(src.ean) || eanNormalize(src.eanInt) || String(src.ean || src.eanInt || '') };
 }
 function invFind(code){
   const k = eanKey(code);
@@ -2090,6 +2251,8 @@ window.invScanKey = function(ev){
   if(!inv || inv.validatedAt) invStart();
   const key = invFind(val), msg = document.getElementById('inv-msg');
   if(!key){ invLast = null; msg.innerHTML = `<span style="color:var(--red);font-weight:600">❌ Code inconnu : ${ndfEsc(val)}</span> — ce produit n'a pas ce code (vérifie la fiche article).`; return; }
+  const uw = invUnit(key);
+  if(inv.where && !(uw.it.depot && uw.it.trackStock)){ invLast = null; msg.innerHTML = `<span style="color:var(--red);font-weight:600">⚠️ ${ndfEsc(uw.name)} n'est pas géré en dépôt</span> — coche « Géré en dépôt » sur sa fiche article.`; return; }
   if(!(key in inv.counts)){ inv.counts[key] = 0; inv.order.unshift(key); }
   inv.counts[key]++; invLast = key; invSave(); window.invRender();
   inp.focus();
@@ -2116,6 +2279,17 @@ window.invClear = function(){
   document.getElementById('inv-msg').innerHTML = ''; st.textContent = '✓ Comptage vidé';
   window.invRender(); document.getElementById('inv-scan').focus();
 };
+window.invWhere = function(v){
+  v = v || '';
+  if(inv && !inv.validatedAt && inv.order.length){
+    if(!confirm('Changer de lieu vide le comptage en cours (le stock n\'est pas modifié). Continuer ?')){ window.invRender(); return; }
+    inv.counts = {}; inv.order = []; invLast = null;
+  }
+  invWhereSel = v;
+  if(inv && !inv.validatedAt){ inv.where = v; invSave(); } else if(inv && inv.validatedAt){ inv = null; invLast = null; }
+  document.getElementById('inv-msg').innerHTML = ''; document.getElementById('inv-status').textContent = '';
+  window.invRender(); document.getElementById('inv-scan').focus();
+};
 window.invNew = function(){
   if(inv && inv.order.length && !inv.validatedAt && !confirm('Abandonner le comptage en cours ?')) return;
   invStart(); document.getElementById('inv-msg').innerHTML = ''; document.getElementById('inv-status').textContent = '';
@@ -2124,10 +2298,12 @@ window.invNew = function(){
 window.invRender = function(){
   if(!document.getElementById('inv-table')) return;
   if(!inv) invLoad();
+  const wsel = document.getElementById('inv-where'), curW = invWhereCur();
+  if(wsel){ wsel.innerHTML = depPlaces().map(p => `<option value="${ndfEsc(p.id)}">${p.id ? '🧸 ' : '🏠 '}${ndfEsc(p.name)}</option>`).join(''); wsel.value = depPlaces().some(p => p.id === curW) ? curW : ''; }
   const box = document.getElementById('inv-table'), stats = document.getElementById('inv-stats');
   const keys = inv ? inv.order.filter(k => invUnit(k)) : [];
   const total = keys.reduce((a, k) => a + (inv.counts[k] || 0), 0);
-  stats.textContent = inv ? `— ${keys.length} produit(s) · ${total} pièce(s)${inv.validatedAt ? ' · ✅ validé' : ''}` : '';
+  stats.textContent = inv ? `— ${depName(inv.where || '')} · ${keys.length} produit(s) · ${total} pièce(s)${inv.validatedAt ? ' · ✅ validé' : ''}` : '';
   const msg = document.getElementById('inv-msg');
   if(invLast && invUnit(invLast) && inv){
     const u = invUnit(invLast), c = inv.counts[invLast] || 0;
@@ -2143,30 +2319,32 @@ window.invRender = function(){
       return `<tr><td>${ndfEsc(r.u.name)}</td><td>${ndfEsc(r.u.cat)}</td><td style="font-family:monospace;font-size:12px">${ndfEsc(r.u.code)}</td><td>${r.u.tracked ? r.u.theo : '—'}</td><td><input class="inv-n" type="number" min="0" step="1" value="${r.c}" onchange="window.invSet('${r.k}', this.value)"></td><td>${dtxt}</td><td><button class="icon-btn del" onclick="window.invRemove('${r.k}')" title="Retirer">✕</button></td></tr>`;
     }).join('') + '</tbody></table>';
   /* Produits suivis non comptés */
-  const counted = new Set(keys), unc = eanUnits().filter(u => u.it.trackStock && !counted.has(u.key));
+  const wNow = (inv && inv.where) || '';
+  const counted = new Set(keys), unc = eanUnits().filter(u => u.it.trackStock && (!wNow || u.it.depot) && !counted.has(u.key));
   const ub = document.getElementById('inv-uncounted-box');
   ub.style.display = (inv && keys.length && unc.length) ? '' : 'none';
   document.getElementById('inv-uncounted-sum').textContent = `${unc.length} produit(s) suivi(s) non compté(s)`;
-  document.getElementById('inv-uncounted-list').innerHTML = unc.slice(0, 300).map(u => ndfEsc(u.name) + ' (stock ' + (u.src.stock != null ? u.src.stock : 0) + ')').join('<br>') + (unc.length > 300 ? '<br>…' : '');
+  document.getElementById('inv-uncounted-list').innerHTML = unc.slice(0, 300).map(u => ndfEsc(u.name) + ' (stock ' + depGet(u.src, wNow) + ')').join('<br>') + (unc.length > 300 ? '<br>…' : '');
 };
 window.invValidate = async function(){
   const st = document.getElementById('inv-status');
   if(!inv || !inv.order.length){ alert('Aucun produit compté.'); return; }
   if(inv.validatedAt){ alert('Cet inventaire est déjà validé. Lance un nouvel inventaire.'); return; }
   const keys = inv.order.filter(k => invUnit(k)), setTrack = document.getElementById('inv-opt-track').checked, zero = document.getElementById('inv-opt-zero').checked;
-  const counted = new Set(keys), unc = zero ? eanUnits().filter(u => u.it.trackStock && !counted.has(u.key)) : [];
+  const wv = inv.where || '';
+  const counted = new Set(keys), unc = zero ? eanUnits().filter(u => u.it.trackStock && (!wv || u.it.depot) && !counted.has(u.key)) : [];
   const nChanged = keys.filter(k => { const u = invUnit(k); return !u.tracked || (inv.counts[k] || 0) !== u.theo; }).length;
-  if(!confirm(`Mettre à jour le stock de ${keys.length} produit(s) (${nChanged} modifié(s))${unc.length ? ` et remettre ${unc.length} produit(s) non compté(s) à 0` : ''} ?`)) return;
+  if(!confirm(`Lieu : ${depName(wv)}.\nMettre à jour le stock de ${keys.length} produit(s) (${nChanged} modifié(s))${unc.length ? ` et remettre ${unc.length} produit(s) non compté(s) à 0` : ''} ?`)) return;
   inv.before = {};
   keys.forEach(k => { const u = invUnit(k); inv.before[k] = u.tracked ? u.theo : null; });
   keys.forEach(k => {
     const u = invUnit(k), n = inv.counts[k] || 0;
     if(!u.tracked && !setTrack) return;
     if(!u.tracked){ u.it.trackStock = true; }
-    u.src.stock = n;
-    if(u.v) u.it.stock = null;
+    depSet(u.src, wv, n);
+    if(u.v && !wv) u.it.stock = null;
   });
-  unc.forEach(u => { inv.before[u.key] = u.src.stock != null ? u.src.stock : 0; u.src.stock = 0; });
+  unc.forEach(u => { inv.before[u.key] = depGet(u.src, wv); depSet(u.src, wv, 0); });
   inv.zeroed = unc.map(u => u.key);
   st.textContent = 'Enregistrement…';
   try{
@@ -2182,9 +2360,9 @@ window.invPdf = function(){
   const PW = doc.internal.pageSize.getWidth(), when = new Date(inv.validatedAt || inv.startedAt);
   const dmy = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
   doc.setFillColor(107, 63, 160); doc.rect(0, 0, PW, 26, 'F');
-  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('Inventaire Lylou-Vely', 14, 12);
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('Inventaire Lylou-Vely' + (inv.where ? ' — ' + depName(inv.where) : ''), 14, 12);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.text(`${dmy(when)} · ${inv.validatedAt ? 'validé, stock mis à jour' : 'comptage non validé'}`, 14, 19);
+  doc.text(`${dmy(when)} · Lieu : ${depName(inv.where || '')} · ${inv.validatedAt ? 'validé, stock mis à jour' : 'comptage non validé'}`, 14, 19);
   const keys = inv.order.filter(k => invUnit(k));
   const rows = keys.map(k => {
     const u = invUnit(k), c = inv.counts[k] || 0, before = inv.before && k in inv.before ? inv.before[k] : (u.tracked ? u.theo : null);
@@ -2206,7 +2384,7 @@ window.invPdf = function(){
     doc.setFontSize(8); doc.setTextColor(90, 90, 90);
     doc.text(`${inv.zeroed.length} produit(s) suivi(s) non comptés ont été remis à 0.`, 14, doc.lastAutoTable.finalY + 8);
   }
-  doc.save(`Inventaire_${dmy(when).replace(/\//g, '-')}.pdf`);
+  doc.save(`Inventaire_${dmy(when).replace(/\//g, '-')}${inv.where ? '_' + depSlug(depName(inv.where)) : ''}.pdf`);
 };
 
 /* ---- Recherche / filtres (articles & catégories) ---- */
@@ -2299,7 +2477,7 @@ function renderArticlesList(){
         }
         const priceTag = (v.price!=null) ? ` · <b>${v.price.toFixed(2).replace('.',',')} €</b>` : '';
         const asblTag = (v.reversement>0) ? ` · 🐾 ${v.reversement.toFixed(2).replace('.',',')} € reversés` : '';
-        return `🎨 ${v.name}${v.ean?' · '+v.ean:''}${v.eanInt?' · 🔖 '+v.eanInt:''}${priceTag}${asblTag}${it.trackStock?tag:''}`;
+        return `🎨 ${v.name}${v.ean?' · '+v.ean:''}${v.eanInt?' · 🔖 '+v.eanInt:''}${priceTag}${asblTag}${it.trackStock?tag:''}${depTag(it, v)}`;
       }).join('<br>') + `</div>`;
     } else if(it.variants && it.variants.length){
       // Ancien format (texte simple), pas encore migré
@@ -2309,6 +2487,7 @@ function renderArticlesList(){
       if(s<=0) stockTxt = ` · <span style="color:var(--red);font-weight:600">❌ Rupture de stock</span>`;
       else if(s===1) stockTxt = ` · <span style="color:var(--gold);font-weight:600">⚠️ Stock bas (1) — à recommander</span>`;
       else stockTxt = ` · 📦 Stock : ${s}`;
+      stockTxt += depTag(it, it);
     }
     el.innerHTML = `
       ${thumb}
@@ -2323,6 +2502,7 @@ function renderArticlesList(){
       </div>
       <div class="actions">
         <button class="icon-btn" onclick="window.toggleArticleOnline('${it.id}')" title="${it.online?'Masquer en ligne':'Afficher en ligne'}">${it.online?'🌐':'🚫'}</button>
+        ${it.depot && it.trackStock ? `<button class="icon-btn" onclick="window.depTransfer('${it.id}')" title="Transférer du stock vers / depuis un dépôt">↔️</button>` : ''}
         <button class="icon-btn edit" onclick="window.editArticle('${it.id}')">✏️</button>
         <button class="icon-btn del" onclick="window.deleteArticle('${it.id}')">🗑️</button>
       </div>`;
@@ -2336,8 +2516,9 @@ onSnapshot(articlesDocRef, snap=>{
     const d = snap.data();
     articlesCache.items = d.items || [];
     articlesCache.categories = (d.categories && d.categories.length) ? d.categories : DEFAULT_ARTICLE_CATEGORIES.slice();
+    articlesCache.depots = (d.depots && d.depots.length) ? d.depots : DEFAULT_DEPOTS.map(x => ({ ...x }));
   } else {
-    articlesCache = { items: [], categories: DEFAULT_ARTICLE_CATEGORIES.slice() };
+    articlesCache = { items: [], categories: DEFAULT_ARTICLE_CATEGORIES.slice(), depots: DEFAULT_DEPOTS.map(x => ({ ...x })) };
   }
   // Migration : attribue un id stable aux articles créés avant l'ajout de ce panneau
   let needsMigration = false;
@@ -2345,10 +2526,11 @@ onSnapshot(articlesDocRef, snap=>{
     if(!it.id){ it.id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random())); needsMigration = true; }
   });
   if(needsMigration){
-    setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, updatedAt: new Date().toISOString() }).catch(()=>{});
+    setDoc(articlesDocRef, { items: articlesCache.items, categories: articlesCache.categories, depots: articlesCache.depots, updatedAt: new Date().toISOString() }).catch(()=>{});
   }
   renderArticlesList();
   renderCategoriesList();
+  renderDepotsList();
   // Ne pas écraser la sélection en cours si le formulaire est en cours d'édition
   if(!document.getElementById('article-id').value){
     renderArticleCategorySelect(document.getElementById('article-categorie').value);
