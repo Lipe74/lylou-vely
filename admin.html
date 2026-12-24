@@ -206,7 +206,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.45</div>
+    <div class="build-tag">Build 7.46</div>
   </div>
 </div>
 
@@ -215,7 +215,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.45</div>
+    <div class="brand-sub">Espace Admin · Build 7.46</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -235,7 +235,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.45</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.46</div>
     </div>
   </div>
 
@@ -504,14 +504,10 @@
 
       <div class="card">
         <h3>Listing papier</h3>
-        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec leurs codes, à imprimer sur papier normal. Indépendant des cases cochées ci-dessous : rien n'est marqué « imprimé ».</p>
+        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec code-barres, stocks (maison et dépôts) et cases de correction, à imprimer sur papier normal. Indépendant des cases cochées ci-dessous : rien n'est marqué « imprimé ».</p>
         <div class="form-group">
           <label>Famille</label>
           <select id="lst-cat"><option value="">Toutes les familles</option></select>
-        </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px">
-          <input type="checkbox" id="lst-bar" style="width:auto">
-          <label style="margin:0">Avec un petit code-barres sur chaque ligne</label>
         </div>
         <button class="btn btn-primary" onclick="window.lstGenerate()">📄 Générer le listing (PDF A4)</button>
         <div id="lst-status" style="font-size:13px;color:#888;margin-top:8px"></div>
@@ -970,12 +966,12 @@
     <!-- ===== Tickets Lylou-Vely (vente comptoir) ===== -->
     <div class="panel" id="panel-tickets">
       <div class="panel-title">Tickets Lylou-Vely</div>
-      <div class="panel-sub">Vente comptoir : un PDF « Vente Comptoir - Lylou-Vely » (récapitulatif + tickets en annexe) à joindre dans Billit, sans client</div>
+      <div class="panel-sub">Vente comptoir par carte : un PDF « Vente Comptoir - Lylou-Vely » (récapitulatif + tickets en annexe) à joindre dans Billit, sans client. Les paiements QR Code se mettent directement dans Billit, liés au paiement.</div>
 
       <div class="card">
         <h3>1 · Importer les tickets</h3>
         <div class="form-group">
-          <label>Tickets PDF ou images (un ou plusieurs) — le n° est lu dans le nom du fichier (ex. LV-0187-ING.pdf), puis la vente est relue dans la caisse</label>
+          <label>Tickets carte PDF ou images (un ou plusieurs) — le n° est lu dans le nom du fichier (ex. LV-0187-ING.pdf), puis la vente est relue dans la caisse</label>
           <input type="file" id="tkt-files" accept=".pdf,application/pdf,image/*" multiple onchange="window.tktLoadFiles(event)">
         </div>
         <div id="tkt-msg" style="font-size:12.5px;color:var(--muted)"></div>
@@ -1816,7 +1812,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.45 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.46 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1931,7 +1927,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.45 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.46 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -2230,7 +2226,7 @@ window.lblTestSheet = async function(){
 /* ---- Listing papier (PDF A4) : produits groupés par famille, avec leurs codes ---- */
 window.lstGenerate = function(){
   const st = document.getElementById('lst-status');
-  const catSel = document.getElementById('lst-cat').value, withBar = document.getElementById('lst-bar').checked;
+  const catSel = document.getElementById('lst-cat').value;
   const wantCat = catSel ? catSel.slice(0, -1) : null;
   const units = eanUnits().filter(u => wantCat === null || (u.it.category || '') === wantCat)
     .sort((a, b) => (a.it.category || '\uffff').localeCompare(b.it.category || '\uffff', 'fr') || a.name.localeCompare(b.name, 'fr'));
@@ -2243,7 +2239,17 @@ window.lstGenerate = function(){
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('Listing des produits — Lylou-Vely', 12, 11);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
     doc.text(`${dmy} · ${units.length} article(s) / déclinaison(s)${wantCat !== null ? ' · ' + (wantCat || 'Sans famille') : ''}`, 12, 18);
-    const nCols = withBar ? 5 : 4, secIdx = new Set(), meta = [], body = [];
+    /* Colonnes : Produit | Prix | Stock | Correction | (Dépôt | Correction)×n | Code-barres */
+    const deps = units.some(u => u.it.depot && u.it.trackStock) ? depList() : [];
+    const nd = deps.length, nCols = 4 + 2 * nd + 1, barCol = nCols - 1;
+    const wBar = nd > 1 ? 38 : 44, wCor = nd > 1 ? 15 : 19, wDep = 16, wPrix = 17, wStock = 12;
+    const wProd = (PW - 24) - wPrix - wStock - wCor - nd * (wDep + wCor) - wBar;
+    const mod = (wBar - 4) / 95;                       // EAN-13 : 95 modules (≈ 40 mm en pleine largeur)
+    const corrIdx = new Set([3]); deps.forEach((x, k) => corrIdx.add(5 + 2 * k));
+    const colStyles = { 0: { cellWidth: wProd }, 1: { cellWidth: wPrix, halign: 'right' }, 2: { cellWidth: wStock, halign: 'right' }, 3: { cellWidth: wCor } };
+    deps.forEach((x, k) => { colStyles[4 + 2 * k] = { cellWidth: wDep, halign: 'right' }; colStyles[5 + 2 * k] = { cellWidth: wCor }; });
+    colStyles[barCol] = { cellWidth: wBar };
+    const secIdx = new Set(), meta = [], body = [];
     const money = v => (v == null || v === '' || isNaN(v) || Number(v) === 0) ? '—' : Number(v).toFixed(2).replace('.', ',') + ' €';
     let lastCat = null;
     units.forEach(u => {
@@ -2256,27 +2262,35 @@ window.lstGenerate = function(){
       }
       const int = String(u.src.eanInt || '').trim(), sup = String(u.src.ean || '').trim();
       const price = u.v && u.v.price != null ? u.v.price : u.it.price;
-      const stock = u.it.trackStock ? String(u.src.stock != null ? u.src.stock : 0) : '—';
+      const tracked = !!u.it.trackStock, inDep = tracked && !!u.it.depot;
       const code = eanValid(eanNormalize(int)) ? eanNormalize(int) : (eanValid(eanNormalize(sup)) ? eanNormalize(sup) : '');
       meta.push(code);
-      const row = [u.name, int || '—', money(price), stock];
-      if(withBar) row.push('');
+      const row = [u.name, money(price), tracked ? String(depGet(u.src, '')) : '—', ''];
+      deps.forEach(dp => { row.push(inDep ? String(depGet(u.src, dp.id)) : '—', ''); });
+      row.push('');
       body.push(row);
     });
-    const head = ['Produit', 'Code interne', 'Prix', 'Stock'].concat(withBar ? ['Code-barres'] : []);
+    const head = ['Produit', 'Prix', 'Stock', nd > 1 ? 'Corr.' : 'Correction'];
+    deps.forEach(dp => { head.push(dp.name, nd > 1 ? 'Corr.' : 'Correction'); });
+    head.push('Code-barres');
     doc.autoTable({
       startY: 30, head: [head], body,
-      headStyles: { fillColor: [107, 63, 160], textColor: 255, fontSize: 8 },
+      headStyles: { fillColor: [107, 63, 160], textColor: 255, fontSize: 7.5, cellPadding: 1.6 },
       styles: { fontSize: 8, cellPadding: 1.6, valign: 'middle' },
-      columnStyles: withBar
-        ? { 0: { cellWidth: 56 }, 1: { cellWidth: 32, font: 'courier', fontSize: 8 }, 2: { cellWidth: 19, halign: 'right' }, 3: { cellWidth: 14, halign: 'right' }, 4: { cellWidth: 65 } }
-        : { 0: { cellWidth: 86 }, 1: { cellWidth: 44, font: 'courier' }, 2: { cellWidth: 32, halign: 'right' }, 3: { cellWidth: 24, halign: 'right' } },
+      columnStyles: colStyles,
       margin: { left: 12, right: 12, top: 14, bottom: 14 }, theme: 'grid',
-      didParseCell: h => { if(withBar && h.section === 'body' && !secIdx.has(h.row.index) && meta[h.row.index]) h.cell.styles.minCellHeight = 13; },
+      didParseCell: h => { if(h.section === 'body' && !secIdx.has(h.row.index)) h.cell.styles.minCellHeight = 13; },
       didDrawCell: h => {
-        if(!(withBar && h.section === 'body' && h.column.index === 4 && !secIdx.has(h.row.index))) return;
+        if(h.section !== 'body' || secIdx.has(h.row.index)) return;
+        if(corrIdx.has(h.column.index)){
+          doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.25);
+          doc.rect(h.cell.x + 1.5, h.cell.y + 2.2, h.cell.width - 3, h.cell.height - 4.4, 'S');
+          doc.setDrawColor(190, 190, 190); doc.setLineWidth(0.1);
+          return;
+        }
+        if(h.column.index !== barCol) return;
         const code = meta[h.row.index]; if(!code) return;
-        const mod = 0.42, bw = (code.length === 8 ? 67 : 95) * mod;   // ≈ 40 mm de large pour un EAN-13
+        const bw = (code.length === 8 ? 67 : 95) * mod;
         eanDraw(doc, code, h.cell.x + (h.cell.width - bw) / 2, h.cell.y + 1.7, mod, h.cell.height - 3.4);
       }
     });
@@ -4585,36 +4599,19 @@ window.fctGenerate = async function(){
 
 /* ================= TICKETS LYLOU-VELY (vente comptoir) ================= */
 const tkt = { rows: [], seq: 0, labelManual: false, ing: null };
-const TKT_METHODS = { qr:'QR Code', carte:'Carte' };
-const TKT_WORD = { qr:'QR', carte:'Carte', mixte:'Mixte' };
+const TKT_METHODS = { carte:'Carte' };
 const TKT_RATE = 21;
 const tktCents = v => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100);
 
-/* Type du lot : 'qr', 'carte' ou 'mixte' */
-function tktKind(){
-  const set = new Set(tkt.rows.map(r => r.method).filter(Boolean));
-  return set.size === 1 ? [...set][0] : (set.size > 1 ? 'mixte' : '');
-}
-/* Date d'un ticket QR (le plus récent du lot) */
-function tktQrDate(){ return tkt.rows.map(r => r.date).filter(Boolean).sort().pop() || fctToday(); }
-/* Libellé standard : carte = « Vente Comptoir - date versement - n° ING » ; QR = « Vente Comptoir - date - QR LV-xxxx » */
+/* Libellé standard : « Vente Comptoir - date versement - n° ING / SumUp » */
 function tktLabelDefault(){
   const base = 'Vente Comptoir';
-  const n = tkt.rows.length, kind = tktKind();
-  if(!n || !kind) return base;
-  if(kind === 'qr'){
-    return base + ' - ' + fctFrDate(tktQrDate()) + ' - QR ' + (n === 1 ? tkt.rows[0].ref : tkt.rows[0].ref + ' à ' + tkt.rows[n - 1].ref);
-  }
+  if(!tkt.rows.length) return base;
   const vd = fctEl('tkt-vdate').value, ref = fctEl('tkt-ingref').value.trim();
   return base + (vd ? ' - ' + fctFrDate(vd) : '') + (ref ? ' - ' + ref : '');
 }
 function tktFileName(){
-  const kind = tktKind(), n = tkt.rows.length;
   const dmy = iso => iso.split('-').reverse().join('-');
-  if(kind === 'qr'){
-    const refs = tkt.rows.map(r => r.ref);
-    return 'Vente-Comptoir_' + dmy(tktQrDate()) + '_QR_' + (n === 1 ? refs[0] : refs[0] + '_a_' + refs[n - 1]) + '.pdf';
-  }
   const vd = fctEl('tkt-vdate').value, ref = fctEl('tkt-ingref').value.trim().replace(/[^A-Za-z0-9-]+/g, '');
   return 'Vente-Comptoir_' + dmy(vd || fctToday()) + (ref ? '_' + ref : '') + '.pdf';
 }
@@ -4667,29 +4664,27 @@ window.tktLoadIng = async function(ev, kind){
 
 /* Relit la vente dans la caisse et remplit la ligne (date, montant, type de paiement) */
 async function tktFill(row){
-  row.warn = ''; row.found = false;
+  row.warn = ''; row.found = false; row.method = 'carte';
   const ref = fctNormRef(row.ref);
   if(!ref){ row.warn = 'N° à saisir (ex. LV-0135)'; return; }
   row.ref = ref;
   if(ref.startsWith('TEST-')){ row.warn = 'Ticket de test : à saisir à la main'; return; }
   try{
     const sale = await window.fctFindSale(ref);
-    if(!sale){ row.warn = 'Introuvable dans la caisse : saisis la date, le montant et le type'; return; }
+    if(!sale){ row.warn = 'Introuvable dans la caisse : saisis la date et le montant'; return; }
     row.found = true;
     if(sale.date) row.date = sale.date;
     row.amount = (sale.total || 0).toFixed(2).replace('.', ',');
     const pays = (sale.payments || []).filter(p => p.method === 'especes' || p.method === 'qr' || p.method === 'carte');
     const uniq = [...new Set(pays.map(p => p.method))];
-    const noCash = pays.filter(p => p.method !== 'especes');
-    if(uniq.length === 1 && uniq[0] !== 'especes') row.method = uniq[0];
-    else if(uniq.length === 1 || !noCash.length){
+    if(!uniq.length && (sale.method === 'qr' || sale.method === 'especes')) uniq.push(sale.method);
+    if(uniq.length && !uniq.includes('carte')){
       row.method = '';
-      row.warn = 'Paiement en espèces : à traiter via le versement banque (retire ce ticket)';
-    } else {
-      row.method = noCash.slice().sort((a, b) => b.amount - a.amount)[0].method;
-      row.warn = 'Paiement mixte : vérifie le type';
+      row.warn = uniq.includes('qr') ? 'Paiement QR Code : à mettre directement dans Billit, lié au paiement (retire ce ticket)'
+        : 'Paiement en espèces : à traiter via le versement banque (retire ce ticket)';
+    } else if(uniq.length > 1){
+      row.warn = 'Paiement mixte : vérifie le montant (seule la part carte compte)';
     }
-    if(!uniq.length && sale.method && TKT_METHODS[sale.method]){ row.method = sale.method; row.warn = ''; }
     if(sale.cancelled) row.warn = 'Ticket ANNULÉ dans la caisse';
   }catch(e){ row.warn = 'Lecture impossible : ' + e.message; }
 }
@@ -4706,7 +4701,7 @@ window.tktLoadFiles = async function(ev){
     const m = file.name.match(rx);
     const ref = m ? fctNormRef(m[1].toUpperCase() + '-' + m[2]) : '';
     if(ref && tkt.rows.some(r => r.ref === ref)){ dup++; continue; }
-    const row = { id: ++tkt.seq, name: file.name, ref, date: '', amount: '', method: '', warn: '', found: false,
+    const row = { id: ++tkt.seq, name: file.name, ref, date: '', amount: '', method: 'carte', warn: '', found: false,
       kind: isImg ? 'image' : 'pdf' };
     try{
       if(isImg) row.dataUrl = await ndfReadAs(file, 'url'); else row.buffer = await ndfReadAs(file, 'buffer');
@@ -4730,8 +4725,6 @@ window.tktRender = function(){
     return;
   }
   box.innerHTML = tkt.rows.map((r, i) => {
-    const btns = Object.keys(TKT_METHODS).map(k =>
-      `<button type="button" class="btn ${r.method === k ? 'btn-primary' : 'btn-ghost'}" style="padding:6px 10px;font-size:12.5px" onclick="window.tktSetMethod(${i},'${k}')">${TKT_METHODS[k]}</button>`).join(' ');
     const st = r.warn ? `<div style="color:var(--red);font-size:12px;margin-top:6px">⚠️ ${ndfEsc(r.warn)}</div>`
       : (r.found ? '<div style="color:var(--green);font-size:12px;margin-top:6px">✅ Retrouvé dans la caisse</div>' : '');
     return `<div style="padding:12px 14px;background:var(--violet-wash);border-radius:10px;margin-bottom:10px">
@@ -4744,12 +4737,11 @@ window.tktRender = function(){
         <div class="form-group" style="margin:0"><label>Date</label><input type="date" class="form-input" value="${ndfEsc(r.date)}" onchange="window.tktField(${i},'date',this.value)"></div>
         <div class="form-group" style="margin:0"><label>Montant TVAC (€)</label><input type="text" inputmode="decimal" class="form-input" value="${ndfEsc(r.amount)}" oninput="window.tktField(${i},'amount',this.value,true)"></div>
       </div>
-      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${btns}</div>${st}</div>`;
+      ${st}</div>`;
   }).join('');
   window.tktTotals();
 };
 window.tktField = function(i, k, v, noRender){ tkt.rows[i][k] = v; if(noRender) window.tktTotals(); };
-window.tktSetMethod = function(i, m){ tkt.rows[i].method = m; window.tktRender(); };
 window.tktRemove = function(i){ tkt.rows.splice(i, 1); window.tktRender(); };
 window.tktRefChange = async function(i, v){
   const r = tkt.rows[i]; r.ref = v;
@@ -4773,7 +4765,7 @@ function tktCompute(){
 window.tktTotals = function(){
   const c = tktCompute();
   const byM = {}; c.rows.forEach(x => { byM[x.r.method] = (byM[x.r.method] || 0) + x.ttc; });
-  const detail = Object.keys(byM).map(m => (TKT_METHODS[m] || 'Type à choisir') + ' ' + fctMoney(byM[m])).join(' · ');
+  const detail = Object.keys(byM).map(m => (TKT_METHODS[m] || 'À retirer') + ' ' + fctMoney(byM[m])).join(' · ');
   fctEl('tkt-total').innerHTML = `<strong>${c.rows.length} ticket(s) · Total TVAC ${fctMoney(c.totalTtc)}</strong>` +
     `<div style="font-size:12.5px;color:var(--muted);margin-top:4px">HTVA ${fctMoney(c.totalHt)} · TVA ${TKT_RATE} % ${fctMoney(c.tva)}${detail ? ' · ' + detail : ''}</div>` + tktIngCheck(c);
 };
@@ -4813,8 +4805,8 @@ window.tktGenerate = async function(){
   const bad = tkt.rows.findIndex(r => !r.ref || !r.date || tktCents(r.amount) <= 0);
   if(bad >= 0){ alert('Ticket ' + (bad + 1) + ' : n°, date et montant sont obligatoires.'); return; }
   const noType = tkt.rows.findIndex(r => !TKT_METHODS[r.method]);
-  if(noType >= 0){ alert('Ticket ' + (noType + 1) + ' (' + tkt.rows[noType].ref + ') : choisis QR Code ou Carte.\nLes tickets en espèces vont dans le versement banque : retire-le de la liste.'); return; }
-  if(tktKind() !== 'qr' && !fctEl('tkt-vdate').value){ alert('Indique la date du versement ING.'); return; }
+  if(noType >= 0){ alert('Ticket ' + (noType + 1) + ' (' + tkt.rows[noType].ref + ') n\'est pas un paiement par carte : retire-le de la liste.\nLes QR Code se mettent directement dans Billit, les espèces vont dans le versement banque.'); return; }
+  if(!fctEl('tkt-vdate').value){ alert('Indique la date du versement ING.'); return; }
   const btn = fctEl('tkt-btn-generate'); btn.disabled = true;
   const msg = fctEl('tkt-gen-msg'); msg.textContent = 'Génération en cours…';
   try{
@@ -4826,7 +4818,7 @@ window.tktGenerate = async function(){
     const money = c => (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' EUR';
     const label = fctEl('tkt-label').value.trim() || tktLabelDefault();
     const iref = fctEl('tkt-ingref').value.trim();
-    const note = (tktKind() !== 'qr' && fctEl('tkt-vdate').value) ? 'Versement ' + tktProv() + ' du ' + fctFrDate(fctEl('tkt-vdate').value) + (iref ? '  ·  Réf. ' + iref : '') : '';
+    const note = fctEl('tkt-vdate').value ? 'Versement ' + tktProv() + ' du ' + fctFrDate(fctEl('tkt-vdate').value) + (iref ? '  ·  Réf. ' + iref : '') : '';
     const today = fctToday();
     const c = tktCompute();
 
