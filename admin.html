@@ -213,7 +213,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.48</div>
+    <div class="build-tag">Build 7.49</div>
   </div>
 </div>
 
@@ -222,7 +222,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.48</div>
+    <div class="brand-sub">Espace Admin · Build 7.49</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -230,6 +230,7 @@
     <button class="nav-item nc-p" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
     <button class="nav-item nc-p" data-panel="depots" onclick="window.showPanel('depots')"><span class="ic">🧸</span> Dépôts</button>
     <button class="nav-item nc-p" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
+    <button class="nav-item nc-p" data-panel="listing" onclick="window.showPanel('listing')"><span class="ic">📄</span> Listing papier</button>
     <button class="nav-item nc-p" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
     <div class="nav-section ns-a">💼 Administration</div>
     <button class="nav-item nc-a" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
@@ -242,7 +243,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.48</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.49</div>
     </div>
   </div>
 
@@ -485,8 +486,8 @@
           <div class="form-group">
             <label>Décalage horizontal / vertical (mm)</label>
             <div style="display:flex;gap:6px">
-              <input type="number" id="lbl-ox" step="0.1" value="0" class="form-input" title="Horizontal">
-              <input type="number" id="lbl-oy" step="0.1" value="0" class="form-input" title="Vertical">
+              <input type="number" id="lbl-ox" step="0.1" value="0" class="form-input" title="Horizontal" oninput="window.lblSaveOff()">
+              <input type="number" id="lbl-oy" step="0.1" value="0" class="form-input" title="Vertical" oninput="window.lblSaveOff()">
             </div>
           </div>
         </div>
@@ -511,25 +512,6 @@
       </div>
 
       <div class="card">
-        <h3>Listing papier</h3>
-        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec code-barres, stocks (maison et dépôts) et cases de correction, à imprimer sur papier normal. Choisis les produits à lister (tout est coché au départ). Indépendant des étiquettes : rien n'est marqué « imprimé ».</p>
-        <div class="lbl-sum" id="lst-count"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <select id="lst-cat" onchange="window.lstRender()" style="flex:1;min-width:170px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px"><option value="">Toutes les familles</option></select>
-          <input type="search" id="lst-search" placeholder="🔍 Rechercher un produit…" oninput="window.lstRender()" autocomplete="off" style="flex:2;min-width:150px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px">
-        </div>
-        <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
-          <button class="btn btn-ghost" onclick="window.lstSelect('shown')">Cocher les affichés</button>
-          <button class="btn btn-ghost" onclick="window.lstSelect('none')">Tout décocher</button>
-          <button class="btn btn-ghost" onclick="window.lstSelect('all')">Tout cocher</button>
-          <button class="btn btn-ghost" onclick="window.lstFromLabels()">🏷️ Lister ma sélection d'étiquettes</button>
-        </div>
-        <div id="lst-list" style="max-height:320px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:2px 8px;margin-bottom:10px"></div>
-        <button class="btn btn-primary" onclick="window.lstGenerate()">📄 Générer le listing (PDF A4)</button>
-        <div id="lst-status" style="font-size:13px;color:#888;margin-top:8px"></div>
-      </div>
-
-      <div class="card">
         <h3>Produits</h3>
         <div class="lbl-sum" id="lbl-count"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -548,6 +530,30 @@
           <button class="btn btn-ghost" onclick="window.lblSelect('todo')">Cocher les non imprimées</button>
         </div>
         <div id="lbl-list"><div class="empty-msg">Chargement...</div></div>
+      </div>
+    </div>
+
+    <!-- PANEL LISTING PAPIER -->
+    <div class="panel" id="panel-listing">
+      <div class="panel-title">Listing papier</div>
+      <div class="panel-sub">Liste A4 à imprimer : produits, prix, stocks (maison et dépôts), cases de correction et code-barres</div>
+
+      <div class="card">
+        <p style="font-size:13px;color:#666;margin-bottom:10px">Choisis les produits à lister (tout est coché au départ). Indépendant des étiquettes : rien n'est marqué « imprimé ».</p>
+        <div class="lbl-sum" id="lst-count"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <select id="lst-cat" onchange="window.lstRender()" style="flex:1;min-width:170px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px"><option value="">Toutes les familles</option></select>
+          <input type="search" id="lst-search" placeholder="🔍 Rechercher un produit…" oninput="window.lstRender()" autocomplete="off" style="flex:2;min-width:150px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px">
+        </div>
+        <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="window.lstSelect('shown')">Cocher les affichés</button>
+          <button class="btn btn-ghost" onclick="window.lstSelect('none')">Tout décocher</button>
+          <button class="btn btn-ghost" onclick="window.lstSelect('all')">Tout cocher</button>
+          <button class="btn btn-ghost" onclick="window.lstFromLabels()">🏷️ Lister ma sélection d'étiquettes</button>
+        </div>
+        <div id="lst-list" style="max-height:320px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:2px 8px;margin-bottom:10px"></div>
+        <button class="btn btn-primary" onclick="window.lstGenerate()">📄 Générer le listing (PDF A4)</button>
+        <div id="lst-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
     </div>
 
@@ -1253,7 +1259,7 @@ window.showPanel = function(name){
   if(navBtn._head && navBtn._head.classList.contains('folded')) navFold(navBtn._head, false, true); // la section de la page en cours reste dépliée
   if(name==='depots') renderDepotsList();
   { const mt = document.getElementById('m-title'); if(mt) mt.textContent = navBtn.textContent.replace(/\s+/g,' ').trim().replace(/^\S+\s/,'').replace(/\d+$/,'').trim() || navBtn.textContent.trim(); window.closeMobileMenu(); }
-  if(name==='etiquettes' && window.lblRender) window.lblRender();
+  if((name==='etiquettes' || name==='listing') && window.lblRender) window.lblRender();
   if(name==='inventaire' && window.invRender){ window.invRender(); const sc=document.getElementById('inv-scan'); if(sc) setTimeout(()=>sc.focus(),50); }
 };
 
@@ -1829,7 +1835,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.48 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.49 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1944,7 +1950,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.48 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.49 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -2197,18 +2203,18 @@ function lblDraw(doc, x, y, name, cat, code, logo, price){
   let tx = x + pad, tw = W - 2 * pad;
   if(logo){
     const k = Math.min(5.4 / logo.w, 5.4 / logo.h), lw = logo.w * k, lh = logo.h * k;
-    doc.addImage(logo.data, 'PNG', x + pad + (5.4 - lw) / 2, y + 1.0 + (5.4 - lh) / 2, lw, lh, 'lvlogo');
+    doc.addImage(logo.data, 'PNG', x + pad + (5.4 - lw) / 2, y + 0.4 + (5.4 - lh) / 2, lw, lh, 'lvlogo');
     tx = x + pad + 6.4; tw = W - pad - 6.4 - pad;
   }
   doc.setTextColor(25, 25, 25); doc.setFont('helvetica', 'bold');
   const f = lblFit(doc, name, tw, [7, 6.5, 6, 5.5], 2), lh = f.size * 0.3528 * 1.1;
-  const blockH = lh * f.lines.length, top = y + 1.0 + (5.4 - blockH) / 2 + f.size * 0.3528 * 0.85;
+  const blockH = lh * f.lines.length, top = y + 0.4 + (5.4 - blockH) / 2 + f.size * 0.3528 * 0.85;
   doc.setFontSize(f.size);
-  f.lines.forEach((l, i) => doc.text(l, tx, Math.max(y + 1.0 + f.size * 0.3528 * 0.85, top) + i * lh));
+  f.lines.forEach((l, i) => doc.text(l, tx, Math.max(y + 0.4 + f.size * 0.3528 * 0.85, top) + i * lh));
   const bw = (code.length === 8 ? 67 : 95) * 0.30;
-  eanDraw(doc, code, x + (W - bw) / 2, y + 6.6, 0.30, 9.0);
+  eanDraw(doc, code, x + (W - bw) / 2, y + 6.0, 0.30, 9.0);
   /* Dernière ligne : famille (petit, gris) à gauche, prix (gras) à droite */
-  const base = y + 20.2, pv = (price == null || price === '' || isNaN(price) || Number(price) <= 0) ? '' : Number(price).toFixed(2).replace('.', ',') + ' €';
+  const base = y + 19.2, pv = (price == null || price === '' || isNaN(price) || Number(price) <= 0) ? '' : Number(price).toFixed(2).replace('.', ',') + ' €';
   let pw = 0;
   if(pv){
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(0, 0, 0);
@@ -2223,6 +2229,16 @@ function lblDraw(doc, x, y, name, cat, code, logo, price){
   doc.setTextColor(0, 0, 0);
 }
 function lblCell(p, ox, oy){ const c = p % LBL.cols, r = Math.floor(p / LBL.cols); return [LBL.x0 + ox + c * LBL.px, LBL.y0 + oy + r * LBL.py]; }
+/* Décalage d'impression mémorisé dans ce navigateur */
+window.lblSaveOff = function(){
+  try{ localStorage.setItem('lv_lbl_off', JSON.stringify({ ox: document.getElementById('lbl-ox').value, oy: document.getElementById('lbl-oy').value })); }catch(e){}
+};
+(function(){
+  try{
+    const o = JSON.parse(localStorage.getItem('lv_lbl_off') || 'null');
+    if(o){ document.getElementById('lbl-ox').value = o.ox; document.getElementById('lbl-oy').value = o.oy; }
+  }catch(e){}
+})();
 function lblParams(){
   const num = (id, d) => { const v = parseFloat(String(document.getElementById(id).value).replace(',', '.')); return isNaN(v) ? d : v; };
   return { start: Math.min(65, Math.max(1, Math.round(num('lbl-start', 1)))), ox: num('lbl-ox', 0), oy: num('lbl-oy', 0), withLogo: document.getElementById('lbl-logo').checked };
