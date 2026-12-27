@@ -106,7 +106,14 @@
   .lbl-row .lbl-name{flex:3;min-width:0}
   .lbl-row .lbl-cat{flex:1.2;color:#888;font-size:12px}
   .lbl-row .lbl-code{flex:1.6;font-family:monospace;font-size:12px}
-  .lbl-row .lbl-qty{width:56px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
+  .lbl-row .lbl-qty{width:48px;padding:5px;border:1.5px solid #ddd;border-radius:8px;text-align:center}
+  .lbl-row .lbl-stk{width:62px;color:#888;font-size:12px;text-align:right}
+  .lbl-q{display:flex;align-items:center;gap:4px}
+  .lbl-q button{width:30px;height:30px;padding:0;border:1.5px solid #ddd;border-radius:8px;background:#fff;font-size:16px;cursor:pointer;line-height:1}
+  .lbl-q button:disabled{opacity:.4;cursor:default}
+  .lbl-sum{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;font-size:13.5px;margin-bottom:10px;background:#f3f0f7;color:#6b3fa0}
+  .lbl-sum.ok{background:#e6f4ec;color:#1f7a4d}
+  .lbl-sum.warn{background:#fff3e0;color:#b25e00}
   .inv-scan{width:100%;padding:14px;font-size:18px;border:2px solid var(--violet);border-radius:12px}
   .inv-table{width:100%;border-collapse:collapse;font-size:13px}
   .inv-table th{text-align:left;padding:6px 4px;border-bottom:2px solid #ddd;font-size:12px;color:#777}
@@ -206,7 +213,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.47</div>
+    <div class="build-tag">Build 7.48</div>
   </div>
 </div>
 
@@ -215,7 +222,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.47</div>
+    <div class="brand-sub">Espace Admin · Build 7.48</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -235,7 +242,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.47</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.48</div>
     </div>
   </div>
 
@@ -473,7 +480,7 @@
         <div class="form-row">
           <div class="form-group">
             <label>Commencer à l'étiquette n° (1 à 65)</label>
-            <input type="number" id="lbl-start" min="1" max="65" step="1" value="1" class="form-input">
+            <input type="number" id="lbl-start" min="1" max="65" step="1" value="1" class="form-input" oninput="window.lblRefresh()">
           </div>
           <div class="form-group">
             <label>Décalage horizontal / vertical (mm)</label>
@@ -499,24 +506,35 @@
           <button class="btn btn-primary" onclick="window.lblGenerate()">📥 Générer le PDF d'étiquettes</button>
           <button class="btn btn-ghost" onclick="window.lblTestSheet()">🧪 Planche test</button>
         </div>
+        <div style="font-size:12.5px;color:#888;margin-top:8px">🖨️ Ouvre le PDF dans Chrome pour imprimer, échelle 100 % (Aperçu / Safari réduisent la page et décalent les étiquettes).</div>
         <div id="lbl-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
 
       <div class="card">
         <h3>Listing papier</h3>
-        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec code-barres, stocks (maison et dépôts) et cases de correction, à imprimer sur papier normal. Indépendant des cases cochées ci-dessous : rien n'est marqué « imprimé ».</p>
-        <div class="form-group">
-          <label>Famille</label>
-          <select id="lst-cat"><option value="">Toutes les familles</option></select>
+        <p style="font-size:13px;color:#666;margin-bottom:10px">Liste de tes produits avec code-barres, stocks (maison et dépôts) et cases de correction, à imprimer sur papier normal. Choisis les produits à lister (tout est coché au départ). Indépendant des étiquettes : rien n'est marqué « imprimé ».</p>
+        <div class="lbl-sum" id="lst-count"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <select id="lst-cat" onchange="window.lstRender()" style="flex:1;min-width:170px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px"><option value="">Toutes les familles</option></select>
+          <input type="search" id="lst-search" placeholder="🔍 Rechercher un produit…" oninput="window.lstRender()" autocomplete="off" style="flex:2;min-width:150px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px">
         </div>
+        <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="window.lstSelect('shown')">Cocher les affichés</button>
+          <button class="btn btn-ghost" onclick="window.lstSelect('none')">Tout décocher</button>
+          <button class="btn btn-ghost" onclick="window.lstSelect('all')">Tout cocher</button>
+          <button class="btn btn-ghost" onclick="window.lstFromLabels()">🏷️ Lister ma sélection d'étiquettes</button>
+        </div>
+        <div id="lst-list" style="max-height:320px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:2px 8px;margin-bottom:10px"></div>
         <button class="btn btn-primary" onclick="window.lstGenerate()">📄 Générer le listing (PDF A4)</button>
         <div id="lst-status" style="font-size:13px;color:#888;margin-top:8px"></div>
       </div>
 
       <div class="card">
         <h3>Produits</h3>
-        <div class="search-bar">
-          <input type="search" id="lbl-search" placeholder="🔍 Rechercher un produit, une famille, un code…" oninput="window.lblSearch(this.value)" autocomplete="off">
+        <div class="lbl-sum" id="lbl-count"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <select id="lbl-fam" onchange="window.lblSetFam(this.value)" style="flex:1;min-width:170px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px"><option value="">Toutes les familles</option></select>
+          <input type="search" id="lbl-search" placeholder="🔍 Rechercher un produit, un code…" oninput="window.lblSearch(this.value)" autocomplete="off" style="flex:2;min-width:150px;padding:9px;border:1.5px solid #ddd;border-radius:10px;font-size:14px">
         </div>
         <div class="chips" id="lbl-chips">
           <button class="chip active" data-f="todo" onclick="window.lblSetFilter('todo')">À imprimer</button>
@@ -525,11 +543,10 @@
           <button class="chip" data-f="nocode" onclick="window.lblSetFilter('nocode')">Sans code</button>
         </div>
         <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
-          <button class="btn btn-ghost" onclick="window.lblSelect('all')">Tout cocher</button>
+          <button class="btn btn-ghost" onclick="window.lblSelect('all')">Cocher les affichés</button>
           <button class="btn btn-ghost" onclick="window.lblSelect('none')">Tout décocher</button>
           <button class="btn btn-ghost" onclick="window.lblSelect('todo')">Cocher les non imprimées</button>
         </div>
-        <div class="search-count" id="lbl-count"></div>
         <div id="lbl-list"><div class="empty-msg">Chargement...</div></div>
       </div>
     </div>
@@ -1812,7 +1829,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.47 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.48 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1927,7 +1944,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.47 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.48 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -2026,7 +2043,7 @@ const eanPretty = c => c.length === 13 ? c[0] + ' ' + c.slice(1, 7) + ' ' + c.sl
 
 /* ---- Étiquettes Avery L7651 : 5 colonnes × 13 lignes, 38,1 × 21,2 mm ---- */
 const LBL = { cols: 5, rows: 13, w: 38.1, h: 21.2, px: 40.64, py: 21.2, x0: 4.72, y0: 10.7 };
-let lblFilter = 'todo', lblQ = '', lblSel = {};
+let lblFilter = 'todo', lblQ = '', lblSel = {}, lblFam = null, lstSel = {};
 
 function lblUnits(){
   return eanUnits().map(u => {
@@ -2043,8 +2060,14 @@ function lblUnits(){
     });
   });
 }
+/* Quantité proposée = stock chez moi (1 si pas de suivi de stock ou stock à 0) */
+function lblDefQty(u){
+  if(!u.it.trackStock) return 1;
+  const n = parseInt(depGet(u.src, ''), 10);
+  return n > 0 ? n : 1;
+}
 function lblState(u){
-  if(!lblSel[u.key]) lblSel[u.key] = { on: !u.printed && !!u.code, qty: 1 };
+  if(!lblSel[u.key]) lblSel[u.key] = { on: false, qty: lblDefQty(u) };
   return lblSel[u.key];
 }
 function lblVisible(units){
@@ -2053,6 +2076,7 @@ function lblVisible(units){
     if(lblFilter === 'todo' && (u.printed || !u.code)) return false;
     if(lblFilter === 'done' && !u.printed) return false;
     if(lblFilter === 'nocode' && u.code) return false;
+    if(lblFam !== null && u.cat !== lblFam) return false;
     if(!q.length) return true;
     const hay = normTxt([u.name, u.cat, u.src.ean, u.src.eanInt].join(' '));
     return q.every(w => hay.includes(w));
@@ -2064,37 +2088,55 @@ window.lblSetFilter = function(f){
   document.querySelectorAll('#lbl-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.f === f));
   window.lblRender();
 };
+window.lblSetFam = function(v){ lblFam = v === '' ? null : v.slice(0, -1); window.lblRender(); };
 window.lblSelect = function(mode){
   const units = lblUnits();
-  (mode === 'todo' ? units : lblVisible(units)).forEach(u => {
-    const st = lblState(u);
-    if(mode === 'all') st.on = !!u.code; else if(mode === 'none') st.on = false; else st.on = !u.printed && !!u.code;
-  });
-  if(mode === 'todo') units.filter(u => u.printed || !u.code).forEach(u => lblState(u).on = false);
+  if(mode === 'none') units.forEach(u => { lblState(u).on = false; });
+  else if(mode === 'todo') units.forEach(u => { lblState(u).on = !u.printed && !!u.code; });
+  else lblVisible(units).forEach(u => { lblState(u).on = !!u.code; });
   window.lblRender();
 };
+/* Met à jour la ligne affichée (case + quantité) sans recharger toute la liste */
+function lblRowSync(key){
+  const st = lblSel[key]; if(!st) return;
+  const row = [...document.querySelectorAll('#lbl-list .lbl-row')].find(r => r.dataset.key === key);
+  if(!row) return;
+  row.querySelector('input[type=checkbox]').checked = !!st.on;
+  row.querySelector('.lbl-qty').value = st.qty;
+}
 window.lblToggle = function(key, on){ if(lblSel[key]) lblSel[key].on = on; lblUpdateCount(); };
-window.lblQty = function(key, v){ if(lblSel[key]) lblSel[key].qty = Math.max(1, parseInt(v, 10) || 1); lblUpdateCount(); };
+window.lblQty = function(key, v){ if(lblSel[key]){ lblSel[key].qty = Math.max(1, parseInt(v, 10) || 1); lblSel[key].on = true; lblRowSync(key); } lblUpdateCount(); };
+window.lblStep = function(key, d){ if(lblSel[key]){ lblSel[key].qty = Math.max(1, lblSel[key].qty + d); lblSel[key].on = true; lblRowSync(key); } lblUpdateCount(); };
+window.lblRefresh = function(){ lblUpdateCount(); };
 function lblSelected(units){
   const out = [];
   units.forEach(u => { const st = lblSel[u.key]; if(st && st.on && u.code) for(let i = 0; i < st.qty; i++) out.push(u); });
   return out;
 }
 function lblUpdateCount(){
+  const el = document.getElementById('lbl-count'); if(!el) return;
   const n = lblSelected(lblUnits()).length, start = Math.min(65, Math.max(1, parseInt(document.getElementById('lbl-start').value, 10) || 1));
-  const sheets = n ? Math.ceil((n + start - 1) / 65) : 0;
-  document.getElementById('lbl-count').textContent = `${n} étiquette(s) sélectionnée(s) → ${sheets} feuille(s)`;
+  const used = n + start - 1, sheets = n ? Math.ceil(used / 65) : 0, rest = n ? sheets * 65 - used : 0;
+  const full = n && rest === 0, near = n && rest > 0 && rest <= 10;
+  el.className = 'lbl-sum' + (full || near ? ' ok' : (n ? ' warn' : ''));
+  const msg = !n ? 'Aucune étiquette choisie' : (full ? '✅ Feuille complète' : `Il manque ${rest} étiquette${rest > 1 ? 's' : ''} pour remplir la feuille`);
+  el.innerHTML = `<span><b>${n}</b> étiquette${n > 1 ? 's' : ''} → <b>${sheets}</b> feuille${sheets > 1 ? 's' : ''} · 65 par feuille${start > 1 ? ' · départ n° ' + start : ''}</span><span>${msg}</span>` +
+    `<button class="btn btn-primary" style="padding:8px 14px" onclick="window.lblGenerate()">📥 Générer le PDF</button>`;
+}
+/* Options « familles » d'un menu (valeur = famille + « | » pour accepter la famille vide) */
+function famOptions(sel, units, current){
+  if(!sel) return;
+  const cats = [...new Set(units.map(u => u.cat || ''))].sort((a, b) => (a || '\uffff').localeCompare(b || '\uffff', 'fr'));
+  sel.innerHTML = '<option value="">Toutes les familles</option>' + cats.map(c => `<option value="${ndfEsc(c)}|">${ndfEsc(c || 'Sans famille')}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === current) ? current : '';
 }
 window.lblRender = function(){
   const box = document.getElementById('lbl-list');
   if(!box) return;
   const units = lblUnits(), missing = units.filter(u => !String(u.src.eanInt||'').trim()).length, bad = units.filter(u => u.supBad).length;
-  const lc = document.getElementById('lst-cat');
-  if(lc){
-    const keep = lc.value, cats = [...new Set(units.map(u => u.cat || ''))].sort((a, b) => (a || '\uffff').localeCompare(b || '\uffff', 'fr'));
-    lc.innerHTML = '<option value="">Toutes les familles</option>' + cats.map(c => `<option value="${ndfEsc(c)}|">${ndfEsc(c || 'Sans famille')}</option>`).join('');
-    lc.value = [...lc.options].some(o => o.value === keep) ? keep : '';
-  }
+  famOptions(document.getElementById('lst-cat'), units, document.getElementById('lst-cat') ? document.getElementById('lst-cat').value : '');
+  famOptions(document.getElementById('lbl-fam'), units, lblFam === null ? '' : lblFam + '|');
+  if(lblFam !== null && document.getElementById('lbl-fam') && document.getElementById('lbl-fam').value === '') lblFam = null;
   document.getElementById('lbl-ean-info').innerHTML = `${units.length} article(s) / déclinaison(s) · <b>${missing}</b> sans code interne${bad ? ` · <span style="color:var(--red)">${bad} code(s) fournisseur invalide(s) (l'étiquette utilisera le code interne)</span>` : ''}`;
   const shown = lblVisible(units);
   if(!units.length){ box.innerHTML = '<div class="empty-msg">Aucun article enregistré.</div>'; lblUpdateCount(); return; }
@@ -2102,15 +2144,21 @@ window.lblRender = function(){
   box.innerHTML = shown.map(u => {
     const st = lblState(u);
     const kind = u.kind === 'fournisseur' ? '<span class="badge" style="background:#e8f0fe;color:#1a56b0">fournisseur</span>' : u.kind === 'interne' ? '<span class="badge" style="background:var(--violet-wash);color:var(--violet)">interne</span>' : '<span class="badge" style="background:#fde7e7;color:#b3261e">pas de code</span>';
-    return `<div class="lbl-row">
+    return `<div class="lbl-row" data-key="${u.key}">
       <input type="checkbox" style="width:auto" ${st.on ? 'checked' : ''} ${u.code ? '' : 'disabled'} onchange="window.lblToggle('${u.key}', this.checked)">
       <div class="lbl-name">${ndfEsc(u.name)} ${u.printed ? '<span style="color:#2e9e6b;font-size:12px">✅ imprimée</span>' : ''}</div>
       <div class="lbl-cat">${ndfEsc(u.cat)}</div>
       <div class="lbl-code">${u.code ? ndfEsc(u.code) : '—'} ${kind}</div>
-      <input class="lbl-qty" type="number" min="1" step="1" value="${st.qty}" ${u.code ? '' : 'disabled'} title="Nombre d'étiquettes" onchange="window.lblQty('${u.key}', this.value)">
+      <div class="lbl-stk">${u.it.trackStock ? 'stock ' + depGet(u.src, '') : ''}</div>
+      <div class="lbl-q">
+        <button type="button" ${u.code ? '' : 'disabled'} aria-label="Moins" onclick="window.lblStep('${u.key}', -1)">−</button>
+        <input class="lbl-qty" type="number" min="1" step="1" value="${st.qty}" ${u.code ? '' : 'disabled'} title="Nombre d'étiquettes" onchange="window.lblQty('${u.key}', this.value)">
+        <button type="button" ${u.code ? '' : 'disabled'} aria-label="Plus" onclick="window.lblStep('${u.key}', 1)">+</button>
+      </div>
     </div>`;
   }).join('');
   lblUpdateCount();
+  window.lstRender();
 };
 
 /* Réduit le logo (PNG) pour ne pas alourdir le PDF */
@@ -2204,7 +2252,7 @@ window.lblGenerate = async function(){
     doc.save(`Etiquettes-L7651_${stamp}_${sel.length}.pdf`);
     if(document.getElementById('lbl-mark').checked){
       const done = new Set(sel.map(u => u.key));
-      lblUnits().forEach(u => { if(done.has(u.key)){ u.src.labelPrinted = true; lblSel[u.key] = { on: false, qty: 1 }; } });
+      lblUnits().forEach(u => { if(done.has(u.key)){ u.src.labelPrinted = true; lblSel[u.key] = { on: false, qty: lblDefQty(u) }; } });
       try{ await persistArticlesDoc(); }catch(e){ alert('PDF généré, mais le marquage « imprimée » a échoué : ' + e.message); }
     }
     st.textContent = `✓ PDF généré : ${sel.length} étiquette(s)`;
@@ -2230,14 +2278,58 @@ window.lblTestSheet = async function(){
   }catch(e){ alert('Erreur : ' + e.message); st.textContent = ''; }
 };
 
-/* ---- Listing papier (PDF A4) : produits groupés par famille, avec leurs codes ---- */
+/* Sélection du listing : tout coché par défaut (lstSel[clé] === false = décoché) */
+function lstUnits(){
+  return eanUnits().sort((a, b) => (a.it.category || '\uffff').localeCompare(b.it.category || '\uffff', 'fr') || a.name.localeCompare(b.name, 'fr'));
+}
+function lstVisible(units){
+  const cs = document.getElementById('lst-cat'), cv = cs ? cs.value : '', q = normTxt(document.getElementById('lst-search') ? document.getElementById('lst-search').value : '').split(/\s+/).filter(Boolean);
+  return units.filter(u => {
+    if(cv !== '' && (u.it.category || '') !== cv.slice(0, -1)) return false;
+    if(!q.length) return true;
+    const hay = normTxt([u.name, u.it.category, u.src.ean, u.src.eanInt].join(' '));
+    return q.every(w => hay.includes(w));
+  });
+}
+function lstChosen(){ return lstUnits().filter(u => lstSel[u.key] !== false); }
+function lstUpdateCount(){
+  const el = document.getElementById('lst-count'); if(!el) return;
+  const ch = lstChosen(), n = ch.length, secs = new Set(ch.map(u => u.it.category || '')).size;
+  const h = n * 13 + secs * 7, pages = !n ? 0 : (h <= 253 ? 1 : 1 + Math.ceil((h - 253) / 269));
+  el.className = 'lbl-sum' + (n ? '' : ' warn');
+  el.innerHTML = `<span><b>${n}</b> ligne${n > 1 ? 's' : ''} → environ <b>${pages}</b> page${pages > 1 ? 's' : ''}</span><span>${n ? secs + ' famille' + (secs > 1 ? 's' : '') : 'Aucun produit choisi'}</span>`;
+}
+window.lstRender = function(){
+  const box = document.getElementById('lst-list'); if(!box) return;
+  const shown = lstVisible(lstUnits());
+  box.innerHTML = shown.length ? shown.map(u => `<div class="lbl-row" data-key="${u.key}">
+      <input type="checkbox" style="width:auto" ${lstSel[u.key] === false ? '' : 'checked'} onchange="window.lstToggle('${u.key}', this.checked)">
+      <div class="lbl-name">${ndfEsc(u.name)}</div><div class="lbl-cat">${ndfEsc(u.it.category || '')}</div></div>`).join('')
+    : '<div class="empty-msg">Rien à afficher.</div>';
+  lstUpdateCount();
+};
+window.lstToggle = function(key, on){ lstSel[key] = on; lstUpdateCount(); };
+window.lstSelect = function(mode){
+  if(mode === 'none') lstUnits().forEach(u => { lstSel[u.key] = false; });
+  else if(mode === 'all') lstUnits().forEach(u => { lstSel[u.key] = true; });
+  else lstVisible(lstUnits()).forEach(u => { lstSel[u.key] = true; });
+  window.lstRender();
+};
+window.lstFromLabels = function(){
+  const units = lstUnits(), any = units.some(u => lblSel[u.key] && lblSel[u.key].on);
+  if(!any){ alert("Aucun produit n'est coché pour les étiquettes."); return; }
+  units.forEach(u => { lstSel[u.key] = !!(lblSel[u.key] && lblSel[u.key].on); });
+  document.getElementById('lst-cat').value = ''; document.getElementById('lst-search').value = '';
+  window.lstRender();
+  document.getElementById('lst-status').textContent = '✓ Sélection des étiquettes reprise';
+};
+/* ---- Listing papier (PDF A4) : produits cochés, groupés par famille ---- */
 window.lstGenerate = function(){
   const st = document.getElementById('lst-status');
-  const catSel = document.getElementById('lst-cat').value;
-  const wantCat = catSel ? catSel.slice(0, -1) : null;
-  const units = eanUnits().filter(u => wantCat === null || (u.it.category || '') === wantCat)
-    .sort((a, b) => (a.it.category || '\uffff').localeCompare(b.it.category || '\uffff', 'fr') || a.name.localeCompare(b.name, 'fr'));
-  if(!units.length){ alert('Aucun produit à lister.'); return; }
+  const units = lstChosen();
+  if(!units.length){ alert('Coche au moins un produit à lister.'); return; }
+  const cats = [...new Set(units.map(u => u.it.category || ''))];
+  const wantCat = cats.length === 1 ? cats[0] : null;
   try{
     const { jsPDF } = window.jspdf, doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
