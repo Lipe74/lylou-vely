@@ -213,7 +213,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.50</div>
+    <div class="build-tag">Build 7.51</div>
   </div>
 </div>
 
@@ -222,7 +222,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.50</div>
+    <div class="brand-sub">Espace Admin · Build 7.51</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -243,7 +243,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.50</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.51</div>
     </div>
   </div>
 
@@ -1835,7 +1835,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.50 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.51 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1950,7 +1950,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.50 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.51 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */

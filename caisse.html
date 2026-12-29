@@ -237,6 +237,11 @@ main{max-width:820px;margin:0 auto;padding:16px}
 .date-filter{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .date-filter button{padding:8px 14px;border-radius:10px;background:var(--violet-wash);color:var(--violet);font-weight:500;font-size:13px}
 .date-filter button.on{background:var(--violet);color:#fff}
+.jr-tab-compta{border:1.5px solid var(--violet)}
+.compta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compta-grid .btn{margin:0;padding:10px 8px;font-size:12.5px;text-align:left}
+#tab-journal.compta > div:not(:first-of-type){display:none!important}
+#tab-journal.compta .card:first-of-type > :is(.big-total,.summary,#jr-asbl){display:none!important}
 .date-filter input{padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font-size:13px}
 
 /* Mode */
@@ -393,7 +398,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.50</div>
+    <div class="sub">Caisse · Build 7.51</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -405,7 +410,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.50</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.51</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -545,40 +550,37 @@ nav{display:none}
           <button class="on" onclick="setJournalFilter('day')">Jour</button>
           <button onclick="setJournalFilter('week')">Semaine</button>
           <button onclick="setJournalFilter('month')">Mois</button>
+          <button onclick="setJournalFilter('quarter')">Trimestre</button>
+          <button onclick="setJournalFilter('year')">Année</button>
           <button onclick="setJournalFilter('all')">Tout</button>
           <button onclick="setJournalFilter('range')">Période</button>
+          <button id="jr-tab-compta" class="jr-tab-compta" onclick="setJournalFilter('compta')">🗂️ Comptable</button>
           <input type="date" id="jr-date-pick" onchange="setJournalDate(this.value)">
         </div>
         <select id="jr-month-select" onchange="setJournalMonth(this.value)" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:12px;width:100%"></select>
-        <button id="jr-export-closures-btn" class="btn btn-outline" style="display:none;margin-bottom:12px" onclick="downloadClosuresMonthZip()">📦 Exporter les clôtures du mois (ZIP)</button>
-        <button id="jr-export-tickets-btn" class="btn btn-outline" style="display:none;margin-bottom:12px" onclick="downloadTicketsMonthZip()">🧾 Exporter tous les tickets du mois (ZIP)</button>
-        <div id="jr-month-exports" style="display:none">
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadClosuresMonthPDFs()">📄 Clôtures du mois (2 PDF : avant / après)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthVersementsPDF()">🏦 Versements banque du mois (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthRecapPDF()">📊 Récap comptable du mois (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthTicketsListPDF()">📋 Liste des tickets du mois (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthClosuresListPDF()">🔒 Liste des clôtures du mois (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadTicketsMonthPDF()">🧾 Tous les tickets du mois (1 PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthDossierPDF()">🗂️ Dossier comptable complet du mois (1 PDF)</button>
+        <select id="jr-view-select" onchange="setJournalView(this.value)" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:12px;width:100%"></select>
+        <div id="jr-compta" style="display:none">
+          <div class="seg" id="jr-c-seg">
+            <button data-p="month" onclick="comptaSetPer('month')">Mois</button>
+            <button data-p="quarter" class="on" onclick="comptaSetPer('quarter')">Trimestre</button>
+            <button data-p="year" onclick="comptaSetPer('year')">Année</button>
+          </div>
+          <select id="jr-c-select" onchange="comptaApply()" style="padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:12px;width:100%"></select>
+          <button class="btn btn-primary" style="margin-bottom:6px" onclick="comptaRun('dossier')">🗂️ Dossier comptable complet (1 PDF)</button>
+          <div style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:14px">Récap comptable, versements banque, liste des tickets, liste des clôtures</div>
+          <div style="font-size:12px;color:var(--muted);margin:4px 0 8px">Documents séparés</div>
+          <div class="compta-grid">
+            <button class="btn btn-outline" onclick="comptaRun('recap')">📊 Récap comptable</button>
+            <button class="btn btn-outline" onclick="comptaRun('versements')">🏦 Versements banque</button>
+            <button class="btn btn-outline" onclick="comptaRun('tickets')">📋 Liste des tickets</button>
+            <button class="btn btn-outline" onclick="comptaRun('clotures')">🔒 Liste des clôtures</button>
+            <button class="btn btn-outline" data-only="month" onclick="comptaRun('z2pdf')">📄 Clôtures Z (2 PDF)</button>
+            <button class="btn btn-outline" data-only="month" onclick="comptaRun('alltickets')">🧾 Tous les tickets (1 PDF)</button>
+            <button class="btn btn-outline" data-only="month" onclick="comptaRun('zzip')">📦 Clôtures (ZIP)</button>
+            <button class="btn btn-outline" data-only="month" onclick="comptaRun('tzip')">📦 Tickets (ZIP)</button>
+          </div>
         </div>
-        <div id="jr-year-exports" style="display:none;margin-bottom:12px">
-          <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Documents de l'année</div>
-          <select id="jr-year-select" style="padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:10px;width:100%"></select>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearRecapPDF()">📊 Récap comptable de l'année (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearVersementsPDF()">🏦 Versements banque de l'année (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearTicketsListPDF()">📋 Liste des tickets de l'année (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearClosuresListPDF()">🔒 Liste des clôtures de l'année (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearDossierPDF()">🗂️ Dossier comptable complet de l'année (1 PDF)</button>
-        </div>
-        <div id="jr-quarter-exports" style="display:none;margin-bottom:12px">
-          <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Documents du trimestre</div>
-          <select id="jr-q-select" style="padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:10px;width:100%"></select>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterRecapPDF()">📊 Récap comptable du trimestre (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterVersementsPDF()">🏦 Versements banque du trimestre (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterTicketsListPDF()">📋 Liste des tickets du trimestre (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterClosuresListPDF()">🔒 Liste des clôtures du trimestre (PDF)</button>
-          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterDossierPDF()">🗂️ Dossier comptable complet du trimestre (1 PDF)</button>
-        </div>
+        <div style="display:none"><select id="jr-year-select"></select><select id="jr-q-select"></select></div>
         <div id="jr-range-picker" style="display:none;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center" class="date-filter">
           <span style="font-size:13px;color:var(--muted)">Du</span>
           <input type="date" id="jr-range-start" onchange="setJournalRange()">
@@ -1423,6 +1425,8 @@ let pastSale = null; // {date, marche} tant que le mode est actif
 let currentZInfo = null; // {day, marche, mode} tant qu'un ticket de clôture Z est affiché (sinon null)
 let currentPdfFilename = ''; // nom de fichier complet (sans préfixe "recu-"), prioritaire s'il est défini — utilisé pour les clôtures Z
 let journalFilter = 'day';
+let journalPer = {quarter:'', year:''}; // période choisie pour les vues Trimestre / Année
+let comptaPer = 'quarter';
 let journalDate = todayStr();
 
 /* ---- LocalStorage (cache offline) ---- */
@@ -3776,11 +3780,15 @@ let journalRangeEnd = '';
 window.setJournalFilter = function(f){
   journalFilter = f;
   document.querySelectorAll('.date-filter button').forEach(b=>b.classList.remove('on'));
-  event.target.classList.add('on');
+  if(event && event.target && event.target.closest) { const bt = event.target.closest('button'); if(bt) bt.classList.add('on'); }
   // Afficher/masquer picker période
   const rp = document.getElementById('jr-range-picker');
   const dp = document.getElementById('jr-date-pick');
   const monthSel = document.getElementById('jr-month-select');
+  const viewSel = document.getElementById('jr-view-select');
+  const compta = document.getElementById('jr-compta');
+  document.getElementById('tab-journal').classList.toggle('compta', f==='compta');
+  viewSel.style.display = 'none'; compta.style.display = 'none';
   if(f==='range'){
     rp.style.display='flex'; dp.style.display='none'; monthSel.style.display='none';
     // Init dates si vides
@@ -3789,6 +3797,12 @@ window.setJournalFilter = function(f){
   } else if(f==='month'){
     rp.style.display='none'; dp.style.display='none'; monthSel.style.display='block';
     populateJournalMonthSelect();
+  } else if(f==='quarter' || f==='year'){
+    rp.style.display='none'; dp.style.display='none'; monthSel.style.display='none'; viewSel.style.display='block';
+    fillViewSelect(f);
+  } else if(f==='compta'){
+    rp.style.display='none'; dp.style.display='none'; monthSel.style.display='none'; compta.style.display='block';
+    comptaSetPer(comptaPer);
   } else {
     rp.style.display='none'; dp.style.display='block'; monthSel.style.display='none';
     if(f==='day' || f==='week'){
@@ -3797,13 +3811,65 @@ window.setJournalFilter = function(f){
       dp.value = journalDate;
     }
   }
-  document.getElementById('jr-export-closures-btn').style.display = (f==='month') ? 'block' : 'none';
-  document.getElementById('jr-export-tickets-btn').style.display = (f==='month') ? 'block' : 'none';
-  document.getElementById('jr-month-exports').style.display = (f==='month') ? 'block' : 'none';
-  document.getElementById('jr-year-exports').style.display = (f==='month') ? 'block' : 'none';
-  document.getElementById('jr-quarter-exports').style.display = (f==='month') ? 'block' : 'none';
-  if(f==='month'){ fillYearSelect(); fillQuarterSelect(); }
   renderJournal();
+};
+/* Vues Trimestre / Année : menu de choix + test de date */
+function fillViewSelect(f){
+  const el = document.getElementById('jr-view-select');
+  if(f==='quarter'){ fillQuarterSelect(); el.innerHTML = document.getElementById('jr-q-select').innerHTML; }
+  else { fillYearSelect(); el.innerHTML = document.getElementById('jr-year-select').innerHTML; }
+  const ok = journalPer[f] && [...el.options].some(o=>o.value===journalPer[f]);
+  if(ok) el.value = journalPer[f];
+  else el.value = (f==='quarter') ? todayStr().slice(0,4)+'-T'+(Math.floor((parseInt(todayStr().slice(5,7),10)-1)/3)+1) : todayStr().slice(0,4);
+  journalPer[f] = el.value;
+}
+window.setJournalView = function(v){ journalPer[journalFilter] = v; renderJournal(); };
+function jrInPeriod(d){
+  const p = journalPer[journalFilter] || '';
+  if(journalFilter==='quarter') return quarterMonths(p).some(m=>d.startsWith(m));
+  return d.startsWith(p);
+}
+const jrIsQY = () => journalFilter==='quarter' || journalFilter==='year';
+/* ===== Onglet Comptable : choix de la période + documents ===== */
+function comptaMonths(){
+  return [...new Set(state.sales.map(s=>s.date.slice(0,7)).concat((state.etsy||[]).map(e=>e.date.slice(0,7))).concat([todayStr().slice(0,7)]))].sort().reverse();
+}
+window.comptaSetPer = function(p){
+  comptaPer = p;
+  document.querySelectorAll('#jr-c-seg button').forEach(b=>b.classList.toggle('on', b.dataset.p===p));
+  const el = document.getElementById('jr-c-select');
+  if(p==='month'){
+    const ms = comptaMonths();
+    el.innerHTML = ms.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join('');
+    el.value = todayStr().slice(0,7); // mois en cours par défaut (toujours présent dans la liste)
+  } else if(p==='quarter'){
+    fillQuarterSelect(); el.innerHTML = document.getElementById('jr-q-select').innerHTML; el.value = document.getElementById('jr-q-select').value;
+  } else {
+    fillYearSelect(); el.innerHTML = document.getElementById('jr-year-select').innerHTML; el.value = todayStr().slice(0,4); // année en cours par défaut
+  }
+  document.querySelectorAll('#jr-compta [data-only]').forEach(b=>{ b.style.display = (b.dataset.only===p) ? '' : 'none'; });
+  comptaApply();
+};
+window.comptaApply = function(){
+  const v = document.getElementById('jr-c-select').value;
+  if(!v) return;
+  if(comptaPer==='month') journalDate = v+'-01';
+  else if(comptaPer==='quarter') document.getElementById('jr-q-select').value = v;
+  else document.getElementById('jr-year-select').value = v;
+};
+const COMPTA_FN = {
+  dossier:{month:'downloadMonthDossierPDF', quarter:'downloadQuarterDossierPDF', year:'downloadYearDossierPDF'},
+  recap:{month:'downloadMonthRecapPDF', quarter:'downloadQuarterRecapPDF', year:'downloadYearRecapPDF'},
+  versements:{month:'downloadMonthVersementsPDF', quarter:'downloadQuarterVersementsPDF', year:'downloadYearVersementsPDF'},
+  tickets:{month:'downloadMonthTicketsListPDF', quarter:'downloadQuarterTicketsListPDF', year:'downloadYearTicketsListPDF'},
+  clotures:{month:'downloadMonthClosuresListPDF', quarter:'downloadQuarterClosuresListPDF', year:'downloadYearClosuresListPDF'},
+  z2pdf:{month:'downloadClosuresMonthPDFs'}, alltickets:{month:'downloadTicketsMonthPDF'},
+  zzip:{month:'downloadClosuresMonthZip'}, tzip:{month:'downloadTicketsMonthZip'}
+};
+window.comptaRun = function(doc){
+  comptaApply();
+  const fn = (COMPTA_FN[doc]||{})[comptaPer];
+  if(fn && typeof window[fn]==='function') window[fn]();
 };
 /* Remplit le menu déroulant "Mois" du Journal avec tous les mois où il y a eu des ventes */
 function populateJournalMonthSelect(){
@@ -3843,6 +3909,7 @@ function getFilteredSales(){
     const mo = today.slice(0,7);
     return all.filter(s=>s.date.startsWith(mo) && !s.cancelled);
   }
+  if(jrIsQY()) return all.filter(x=>jrInPeriod(x.date) && !x.cancelled);
   if(journalFilter==='range' && journalRangeStart && journalRangeEnd){
     const s = journalRangeStart <= journalRangeEnd ? journalRangeStart : journalRangeEnd;
     const e = journalRangeStart <= journalRangeEnd ? journalRangeEnd : journalRangeStart;
@@ -3864,6 +3931,7 @@ function journalPeriodPred(){
     return d=>d>=start && d<=end;
   }
   if(journalFilter==='month'){ const mo = today.slice(0,7); return d=>d.startsWith(mo); }
+  if(jrIsQY()) return jrInPeriod;
   if(journalFilter==='range' && journalRangeStart && journalRangeEnd){
     const a = journalRangeStart<=journalRangeEnd ? journalRangeStart : journalRangeEnd;
     const b = journalRangeStart<=journalRangeEnd ? journalRangeEnd : journalRangeStart;
@@ -3881,8 +3949,10 @@ function renderJournal(){
   const qr = s.reduce((a,x)=>a+methodAmount(x,'qr'),0);
   const carte = s.reduce((a,x)=>a+methodAmount(x,'carte'),0);
 
-  const labels = {day:'Journée du', week:'Semaine du', month:'Mois de', all:'Tout l\'historique', range:'Période'};
-  const dateLabel = journalFilter==='all' ? '' 
+  const labels = {day:'Journée du', week:'Semaine du', month:'Mois de', quarter:'Trimestre :', year:'Année :', compta:'Documents comptables', all:'Tout l\'historique', range:'Période'};
+  const dateLabel = (journalFilter==='all' || journalFilter==='compta') ? '' 
+    : journalFilter==='quarter' ? quarterLabel(journalPer.quarter)
+    : journalFilter==='year' ? journalPer.year
     : journalFilter==='range' ? (journalRangeStart ? journalRangeStart.split('-').reverse().join('/')+' → '+(journalRangeEnd||'...').split('-').reverse().join('/') : '')
     : (journalDate||todayStr()).split('-').reverse().join('/');
   document.getElementById('journal-date').textContent = labels[journalFilter]+' '+dateLabel;
@@ -3931,6 +4001,7 @@ function renderJournal(){
       })()
     : state.sales.filter(x=>{
         const today = journalDate||todayStr();
+        if(jrIsQY()) return jrInPeriod(x.date);
         if(journalFilter==='week'){
           const d=new Date(today);
           const dow=d.getDay();
@@ -4615,6 +4686,7 @@ function getFilteredClosures(){
   if(journalFilter==='day') return all.filter(c=>c.date===today);
   if(journalFilter==='week'){ const d=new Date(today);const dow=d.getDay();d.setDate(d.getDate() + (dow===0 ? -6 : 1-dow));const start=d.toISOString().slice(0,10);d.setDate(d.getDate()+6);return all.filter(c=>c.date>=start&&c.date<=d.toISOString().slice(0,10)); }
   if(journalFilter==='month') return all.filter(c=>c.date.startsWith(today.slice(0,7)));
+  if(jrIsQY()) return all.filter(c=>jrInPeriod(c.date));
   if(journalFilter==='range' && journalRangeStart && journalRangeEnd){
     const s = journalRangeStart<=journalRangeEnd?journalRangeStart:journalRangeEnd;
     const e = journalRangeStart<=journalRangeEnd?journalRangeEnd:journalRangeStart;
@@ -4629,6 +4701,7 @@ function getFilteredMovements(){
   if(journalFilter==='day') return all.filter(m=>m.date===today);
   if(journalFilter==='week'){ const d=new Date(today);const dow=d.getDay();d.setDate(d.getDate() + (dow===0 ? -6 : 1-dow));const start=d.toISOString().slice(0,10);d.setDate(d.getDate()+6);return all.filter(m=>m.date>=start&&m.date<=d.toISOString().slice(0,10)); }
   if(journalFilter==='month') return all.filter(m=>m.date.startsWith(today.slice(0,7)));
+  if(jrIsQY()) return all.filter(m=>jrInPeriod(m.date));
   if(journalFilter==='range' && journalRangeStart && journalRangeEnd){
     const s = journalRangeStart<=journalRangeEnd?journalRangeStart:journalRangeEnd;
     const e = journalRangeStart<=journalRangeEnd?journalRangeEnd:journalRangeStart;
@@ -5386,6 +5459,7 @@ function getFilteredBoutiqueOrders(){
       return d>=start && d<=ref.toISOString().slice(0,10);
     }
     if(journalFilter==='month') return d.startsWith((journalDate||todayStr()).slice(0,7));
+    if(jrIsQY()) return jrInPeriod(d);
     if(journalFilter==='range' && journalRangeStart && journalRangeEnd){
       const s=journalRangeStart<=journalRangeEnd?journalRangeStart:journalRangeEnd;
       const e=journalRangeStart<=journalRangeEnd?journalRangeEnd:journalRangeStart;
