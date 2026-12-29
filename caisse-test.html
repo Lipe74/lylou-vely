@@ -393,7 +393,7 @@ nav{display:none}
 <div id="gate">
   <div class="box">
     <div class="mark">Lylou-Vely</div>
-    <div class="sub">Caisse · Build 7.49</div>
+    <div class="sub">Caisse · Build 7.50</div>
     <input type="email" id="gate-email" placeholder="Email" autocomplete="email" value="infos@lylou-vely.be" style="letter-spacing:0">
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Connexion</button>
@@ -405,7 +405,7 @@ nav{display:none}
 <div id="app" class="hidden">
   <header>
     <div class="hdr-top">
-      <div class="title">Lylou-Vely<small>Caisse · Build 7.49</small></div>
+      <div class="title">Lylou-Vely<small>Caisse · Build 7.50</small></div>
       <div class="hdr-btns" style="display:flex;gap:6px;align-items:center">
         <button class="refresh-btn" onclick="openSettings()" style="font-size:12px;padding:6px 10px;font-weight:600" title="Réglages">⚙︎</button>
         <button class="refresh-btn" onclick="doRefresh()" title="Recharger les données">🔄</button>
@@ -557,6 +557,7 @@ nav{display:none}
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthVersementsPDF()">🏦 Versements banque du mois (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthRecapPDF()">📊 Récap comptable du mois (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthTicketsListPDF()">📋 Liste des tickets du mois (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthClosuresListPDF()">🔒 Liste des clôtures du mois (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadTicketsMonthPDF()">🧾 Tous les tickets du mois (1 PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadMonthDossierPDF()">🗂️ Dossier comptable complet du mois (1 PDF)</button>
         </div>
@@ -566,7 +567,17 @@ nav{display:none}
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearRecapPDF()">📊 Récap comptable de l'année (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearVersementsPDF()">🏦 Versements banque de l'année (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearTicketsListPDF()">📋 Liste des tickets de l'année (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearClosuresListPDF()">🔒 Liste des clôtures de l'année (PDF)</button>
           <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadYearDossierPDF()">🗂️ Dossier comptable complet de l'année (1 PDF)</button>
+        </div>
+        <div id="jr-quarter-exports" style="display:none;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Documents du trimestre</div>
+          <select id="jr-q-select" style="padding:8px 12px;border-radius:8px;border:1px solid #ddd;font-size:13px;margin-bottom:10px;width:100%"></select>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterRecapPDF()">📊 Récap comptable du trimestre (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterVersementsPDF()">🏦 Versements banque du trimestre (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterTicketsListPDF()">📋 Liste des tickets du trimestre (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterClosuresListPDF()">🔒 Liste des clôtures du trimestre (PDF)</button>
+          <button class="btn btn-outline" style="margin-bottom:12px" onclick="downloadQuarterDossierPDF()">🗂️ Dossier comptable complet du trimestre (1 PDF)</button>
         </div>
         <div id="jr-range-picker" style="display:none;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center" class="date-filter">
           <span style="font-size:13px;color:var(--muted)">Du</span>
@@ -3791,7 +3802,8 @@ window.setJournalFilter = function(f){
   document.getElementById('jr-export-tickets-btn').style.display = (f==='month') ? 'block' : 'none';
   document.getElementById('jr-month-exports').style.display = (f==='month') ? 'block' : 'none';
   document.getElementById('jr-year-exports').style.display = (f==='month') ? 'block' : 'none';
-  if(f==='month') fillYearSelect();
+  document.getElementById('jr-quarter-exports').style.display = (f==='month') ? 'block' : 'none';
+  if(f==='month'){ fillYearSelect(); fillQuarterSelect(); }
   renderJournal();
 };
 /* Remplit le menu déroulant "Mois" du Journal avec tous les mois où il y a eu des ventes */
@@ -4884,13 +4896,30 @@ function monthDocHTML(title, sub, inner){
 }
 const fr = d => (d||'').split('-').reverse().join('/');
 const bankTxt = k => BANK_DOC[k] ? BANK_DOC[k].label : '—';
+/* Période d'un document : "2026-10" (mois), "2026" (année) ou ["2026-10","2026-11","2026-12"] (trimestre) */
+function inPer(d, p){ d = d || ''; return Array.isArray(p) ? p.some(x=>d.startsWith(x)) : d.startsWith(p); }
+function perMonths(p){
+  if(Array.isArray(p)) return p;
+  if(p.length===7) return [p];
+  return Array.from({length:12}, (_, i)=>p+'-'+String(i+1).padStart(2,'0'));
+}
+function perTxt(p, isYear){
+  const k = Array.isArray(p) ? 'q' : (isYear ? 'y' : 'm');
+  return { k, de: {y:"de l'année", q:'du trimestre', m:'du mois'}[k], cette: {y:'cette année', q:'ce trimestre', m:'ce mois-ci'}[k] };
+}
+/* Trimestre choisi dans le menu : "2026-T4" -> mois et libellé */
+function quarterMonths(v){
+  const [y, t] = v.split('-T'); const q = parseInt(t, 10);
+  return [0,1,2].map(i=>y+'-'+String((q-1)*3+i+1).padStart(2,'0'));
+}
+function quarterLabel(v){ const [y, t] = v.split('-T'); return 'T'+t+' '+y; }
 function bankVersements(prefix){
-  return state.movements.filter(m=>m.type==='out' && (m.reason||'').startsWith('Versement banque') && m.date.startsWith(prefix))
+  return state.movements.filter(m=>m.type==='out' && (m.reason||'').startsWith('Versement banque') && inPer(m.date, prefix))
     .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 }
 /* Reversement à l'association sur une période (mois "2026-10" ou année "2026") */
 function assoPeriod(prefix){
-  const months = asblMonths().filter(x=>x.month.startsWith(prefix));
+  const months = asblMonths().filter(x=>inPer(x.month, prefix));
   const map = {};
   months.forEach(m=>m.rows.forEach(r=>{
     const k = r.name+'|'+r.unit;
@@ -4905,9 +4934,10 @@ function assoPeriod(prefix){
 
 /* 3) Récap comptable (mois : jour par jour · année : mois par mois) + TVA + reversement asso */
 function makeRecapPDF(prefix, isYear, label, asInner){
+  const PT = perTxt(prefix, isYear);
   const byM = computeMarcheDateStats();
   const rows = [];
-  Object.keys(byM).forEach(m=>Object.keys(byM[m]).forEach(d=>{ if(d.startsWith(prefix)) rows.push({date:d, marche:m, ...byM[m][d]}); }));
+  Object.keys(byM).forEach(m=>Object.keys(byM[m]).forEach(d=>{ if(inPer(d, prefix)) rows.push({date:d, marche:m, ...byM[m][d]}); }));
   const vers = bankVersements(prefix);
   const datesWithRow = new Set(rows.map(r=>r.date));
   vers.forEach(v=>{ if(!datesWithRow.has(v.date)){ datesWithRow.add(v.date); rows.push({date:v.date, marche:v.marche||'(sans marché)', esp:0, qr:0, carte:0, ca:0, count:0}); } });
@@ -4954,7 +4984,7 @@ function makeRecapPDF(prefix, isYear, label, asInner){
     <table class="md-table">
       <thead><tr><th>Mois</th><th class="r">Ventes</th><th class="r">CA</th><th class="r">Espèces</th><th class="r">QR</th><th class="r">Carte</th><th class="r">Versement banque</th></tr></thead>
       <tbody>${monthRows}
-        <tr class="tot"><td>Total de l'année</td><td class="r">${tot.count}</td><td class="r">${euro(tot.ca)}</td><td class="r">${euro(tot.esp)}</td><td class="r">${euro(tot.qr)}</td><td class="r">${euro(tot.carte)}</td><td class="r">${euro(tot.vers)}</td></tr>
+        <tr class="tot"><td>Total ${PT.de}</td><td class="r">${tot.count}</td><td class="r">${euro(tot.ca)}</td><td class="r">${euro(tot.esp)}</td><td class="r">${euro(tot.qr)}</td><td class="r">${euro(tot.carte)}</td><td class="r">${euro(tot.vers)}</td></tr>
       </tbody>
     </table>`;
   }
@@ -4992,22 +5022,23 @@ function makeRecapPDF(prefix, isYear, label, asInner){
     ${assoBlock}
     <p style="font-size:11px;color:#777">Les montants de vente sont TVA comprise. Le détail des versements (banque, association) figure dans le document « Versements banque ».</p>`;
   if(asInner) return inner;
-  const title = 'Récap comptable' + (isYear ? ' de l\'année - ' : ' - ') + label;
-  htmlStringToPDFCompact(monthDocHTML(title, isYear ? 'Récap de l\'année' : 'Récap du mois', inner), title+'.pdf');
+  const title = 'Récap comptable' + (PT.k==='m' ? ' - ' : ' '+PT.de+' - ') + label;
+  htmlStringToPDFCompact(monthDocHTML(title, 'Récap '+PT.de, inner), title+'.pdf');
 }
 window.downloadMonthRecapPDF = function(){ const m = currentExportMonth(); makeRecapPDF(m, false, monthPdfLabel(m)); };
 window.downloadYearRecapPDF = function(){ const y = selectedExportYear(); makeRecapPDF(y, true, y); };
 
 /* 4) Versements banque (avec banque ING/CBC) + versements à l'association */
 function makeVersementsPDF(prefix, isYear, label, asInner){
+  const PT = perTxt(prefix, isYear);
   const vers = bankVersements(prefix);
   const asso = [];
   Object.keys(state.asblPayouts||{}).forEach(k=>{
-    asblPayments(k).forEach(p=>{ if((p.date||'').startsWith(prefix)) asso.push({date:p.date, periode:monthLongLabel(k), amount:p.amount, bank:p.bank}); });
+    asblPayments(k).forEach(p=>{ if(inPer(p.date, prefix)) asso.push({date:p.date, periode:monthLongLabel(k), amount:p.amount, bank:p.bank}); });
   });
   asso.sort((a,b)=>a.date.localeCompare(b.date));
   if(vers.length===0 && asso.length===0){ if(!asInner) toast("Aucun versement pour cette période"); return ''; }
-  const per = isYear ? 'cette année' : 'ce mois-ci';
+  const per = PT.cette;
   const sub = {ING:0, CBC:0, none:0};
   vers.forEach(v=>{ sub[BANK_DOC[v.bank] ? v.bank : 'none'] += v.amount; });
   const totV = vers.reduce((a,v)=>a+v.amount,0);
@@ -5036,8 +5067,8 @@ function makeVersementsPDF(prefix, isYear, label, asInner){
     </table>`;
   const inner = `<div class="md-h2">Versements en banque</div>${versTable}<div class="md-h2">Versements à l'association</div>${assoTable}`;
   if(asInner) return inner;
-  const title = 'Versements banque ' + (isYear ? 'de l\'année - ' : 'du mois - ') + label;
-  htmlStringToPDFCompact(monthDocHTML(title, isYear ? 'Versements de l\'année' : 'Versements du mois', inner), title+'.pdf');
+  const title = 'Versements banque ' + PT.de + ' - ' + label;
+  htmlStringToPDFCompact(monthDocHTML(title, 'Versements '+PT.de, inner), title+'.pdf');
 }
 window.downloadMonthVersementsPDF = function(){ const m = currentExportMonth(); makeVersementsPDF(m, false, monthPdfLabel(m)); };
 window.downloadYearVersementsPDF = function(){ const y = selectedExportYear(); makeVersementsPDF(y, true, y); };
@@ -5049,7 +5080,8 @@ function salePayLabel(s){
   return METHOD_LABEL[s.method] || (ms[0] && METHOD_LABEL[ms[0]]) || '—';
 }
 function ticketsListInner(prefix, isYear){
-  const sales = state.sales.filter(s=>(s.date||'').startsWith(prefix))
+  const PT = perTxt(prefix, isYear);
+  const sales = state.sales.filter(s=>inPer(s.date, prefix))
     .sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
   if(sales.length===0) return '';
   const days = [...new Set(sales.map(s=>s.date))];
@@ -5073,26 +5105,61 @@ function ticketsListInner(prefix, isYear){
     <table class="md-table" style="font-size:11px">
       <thead><tr><th>N° ticket</th><th>Date</th><th>Heure</th><th>Marché</th><th>Paiement</th><th class="r">Montant TVAC</th></tr></thead>
       <tbody>${body}
-        <tr class="tot"><td colspan="5">Total ${isYear ? 'de l\'année' : 'du mois'} · ${totN} ticket${totN>1?'s':''}</td><td class="r">${euro(totCa)}</td></tr>
+        <tr class="tot"><td colspan="5">Total ${PT.de} · ${totN} ticket${totN>1?'s':''}</td><td class="r">${euro(totCa)}</td></tr>
       </tbody>
     </table>
     <p style="font-size:11px;color:#777">Montants TVA comprise.${totCancel ? ' '+totCancel+' ticket'+(totCancel>1?'s':'')+' annulé'+(totCancel>1?'s':'')+' (non compté'+(totCancel>1?'s':'')+' dans les totaux).' : ''}</p>`;
 }
 function makeTicketsListPDF(prefix, isYear, label){
+  const PT = perTxt(prefix, isYear);
   const inner = ticketsListInner(prefix, isYear);
   if(!inner){ toast("Aucun ticket pour cette période"); return; }
-  const title = 'Liste des tickets ' + (isYear ? 'de l\'année - ' : 'du mois - ') + label;
-  htmlStringToPDFCompact(monthDocHTML(title, isYear ? 'Tickets de l\'année' : 'Tickets du mois', inner), title+'.pdf');
+  const title = 'Liste des tickets ' + PT.de + ' - ' + label;
+  htmlStringToPDFCompact(monthDocHTML(title, 'Tickets '+PT.de, inner), title+'.pdf');
 }
 window.downloadMonthTicketsListPDF = function(){ const m = currentExportMonth(); makeTicketsListPDF(m, false, monthPdfLabel(m)); };
 window.downloadYearTicketsListPDF = function(){ const y = selectedExportYear(); makeTicketsListPDF(y, true, y); };
 
 /* 6) Dossier comptable complet : Récap + Versements banque + Liste des tickets dans un seul PDF */
+/* 6) Liste des clôtures (une ligne par clôture Z : date, libellé, heure, ventes, CA, répartition, fond de caisse) */
+function closuresListInner(prefix, isYear){
+  const PT = perTxt(prefix, isYear), stats = computeMarcheDateStats(), rows = [];
+  perMonths(prefix).forEach(mk=>getMonthClosureDates(mk).forEach(c=>{
+    if(!inPer(c.date, prefix)) return;
+    const st = (stats[c.marche]||{})[c.date] || {ca:0, esp:0, qr:0, carte:0, count:0};
+    const cl = state.closures.find(x=>x.date===c.date && (x.marche||'')===(c.marche||''));
+    rows.push({date:c.date, marche:c.marche, time:(cl&&cl.time)||'', fond:(cl&&cl.fond!=null)?cl.fond:null, rec:!!cl, ...st});
+  }));
+  if(rows.length===0) return '';
+  rows.sort((a,b)=>a.date.localeCompare(b.date)||a.marche.localeCompare(b.marche));
+  const tot = rows.reduce((a,r)=>({count:a.count+r.count, ca:a.ca+r.ca, esp:a.esp+r.esp, qr:a.qr+r.qr, carte:a.carte+r.carte}), {count:0, ca:0, esp:0, qr:0, carte:0});
+  const body = rows.map(r=>`<tr><td>${fr(r.date)}</td><td>${esc(r.marche||'—')}</td><td>${esc(r.time||'—')}${r.rec?'':' *'}</td><td class="r">${r.count}</td><td class="r"><b>${euro(r.ca)}</b></td><td class="r">${euro(r.esp)}</td><td class="r">${euro(r.qr)}</td><td class="r">${euro(r.carte)}</td><td class="r">${r.fond==null?'—':euro(r.fond)}</td></tr>`).join('');
+  const hasRec = rows.some(r=>!r.rec);
+  return `<div class="md-h2">Liste des clôtures</div>
+    <table class="md-table" style="font-size:11px">
+      <thead><tr><th>Date</th><th>Libellé</th><th>Heure</th><th class="r">Ventes</th><th class="r">CA TVAC</th><th class="r">Espèces</th><th class="r">QR</th><th class="r">Carte</th><th class="r">Fond de caisse</th></tr></thead>
+      <tbody>${body}
+        <tr class="tot"><td colspan="3">Total ${PT.de} · ${rows.length} clôture${rows.length>1?'s':''}</td><td class="r">${tot.count}</td><td class="r">${euro(tot.ca)}</td><td class="r">${euro(tot.esp)}</td><td class="r">${euro(tot.qr)}</td><td class="r">${euro(tot.carte)}</td><td></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:#777">Montants TVA comprise.${hasRec ? ' * Clôture reconstituée d\'après les ventes (antérieure au suivi des clôtures).' : ''}</p>`;
+}
+function makeClosuresListPDF(prefix, isYear, label){
+  const PT = perTxt(prefix, isYear);
+  const inner = closuresListInner(prefix, isYear);
+  if(!inner){ toast("Aucune clôture pour cette période"); return; }
+  const title = 'Liste des clôtures ' + PT.de + ' - ' + label;
+  htmlStringToPDFCompact(monthDocHTML(title, 'Clôtures '+PT.de, inner), title+'.pdf');
+}
+window.downloadMonthClosuresListPDF = function(){ const m = currentExportMonth(); makeClosuresListPDF(m, false, monthPdfLabel(m)); };
+window.downloadYearClosuresListPDF = function(){ const y = selectedExportYear(); makeClosuresListPDF(y, true, y); };
 async function makeDossierPDF(prefix, isYear, label){
+  const PT = perTxt(prefix, isYear);
   const parts = [
     ['Récap comptable', makeRecapPDF(prefix, isYear, label, true)],
     ['Versements banque', makeVersementsPDF(prefix, isYear, label, true)],
-    ['Liste des tickets', ticketsListInner(prefix, isYear)]
+    ['Liste des tickets', ticketsListInner(prefix, isYear)],
+    ['Liste des clôtures', closuresListInner(prefix, isYear)]
   ].filter(p=>p[1]);
   if(parts.length===0){ toast("Aucune donnée pour cette période"); return; }
   if(!window.html2canvas || !window.jspdf){ toast("Export PDF indisponible"); return; }
@@ -5100,14 +5167,14 @@ async function makeDossierPDF(prefix, isYear, label){
   try{
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({unit:'mm', format:'a4'});
-    const sub = isYear ? 'Dossier de l\'année' : 'Dossier du mois';
+    const sub = 'Dossier ' + PT.de;
     let first = true;
     for(const [name, inner] of parts){
       const canvas = await htmlToCanvasViaIframe(monthDocHTML(name + ' - ' + label, sub, inner));
       buildPDFFromCanvas(canvas, true, pdf, !first);
       first = false;
     }
-    downloadBlob(pdf.output('blob'), 'Dossier comptable ' + (isYear ? 'de l\'année - ' : '- ') + label + '.pdf');
+    downloadBlob(pdf.output('blob'), 'Dossier comptable ' + (PT.k==='m' ? '- ' : PT.de+' - ') + label + '.pdf');
     toast("PDF téléchargé");
   }catch(e){
     console.warn('makeDossierPDF:', e);
@@ -5116,6 +5183,29 @@ async function makeDossierPDF(prefix, isYear, label){
 }
 window.downloadMonthDossierPDF = function(){ const m = currentExportMonth(); makeDossierPDF(m, false, monthPdfLabel(m)); };
 window.downloadYearDossierPDF = function(){ const y = selectedExportYear(); makeDossierPDF(y, true, y); };
+/* Documents du trimestre (T1 janv.-mars · T2 avril-juin · T3 juil.-sept. · T4 oct.-déc.) */
+function selectedQuarter(){ const el = document.getElementById('jr-q-select'); return (el && el.value) || ''; }
+function fillQuarterSelect(){
+  const el = document.getElementById('jr-q-select'); if(!el) return;
+  const years = new Set([todayStr().slice(0,4)]);
+  state.sales.forEach(x=>years.add(x.date.slice(0,4)));
+  state.movements.forEach(x=>years.add(x.date.slice(0,4)));
+  const now = todayStr(), curQ = Math.floor((parseInt(now.slice(5,7),10)-1)/3)+1, prev = el.value;
+  const opts = [];
+  [...years].sort().reverse().forEach(y=>{ for(let q=4;q>=1;q--){
+    const ms = quarterMonths(y+'-T'+q);
+    const l = monthLongLabel(ms[0]), l2 = monthLongLabel(ms[2]);
+    opts.push(`<option value="${y}-T${q}">T${q} ${y} (${esc(l.split(' ')[0])} – ${esc(l2.split(' ')[0])})</option>`);
+  } });
+  el.innerHTML = opts.join('');
+  const def = now.slice(0,4)+'-T'+curQ;
+  el.value = (prev && [...el.options].some(o=>o.value===prev)) ? prev : def;
+}
+window.downloadQuarterRecapPDF = function(){ const v = selectedQuarter(); if(v) makeRecapPDF(quarterMonths(v), true, quarterLabel(v)); };
+window.downloadQuarterVersementsPDF = function(){ const v = selectedQuarter(); if(v) makeVersementsPDF(quarterMonths(v), true, quarterLabel(v)); };
+window.downloadQuarterTicketsListPDF = function(){ const v = selectedQuarter(); if(v) makeTicketsListPDF(quarterMonths(v), true, quarterLabel(v)); };
+window.downloadQuarterClosuresListPDF = function(){ const v = selectedQuarter(); if(v) makeClosuresListPDF(quarterMonths(v), true, quarterLabel(v)); };
+window.downloadQuarterDossierPDF = function(){ const v = selectedQuarter(); if(v) makeDossierPDF(quarterMonths(v), true, quarterLabel(v)); };
 
 /* Génère le PDF (blob) d'un ticket de vente isolé, hors écran, même style que le téléchargement individuel */
 async function saleTicketToCanvas(sale, scale){
