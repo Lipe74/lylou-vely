@@ -65,6 +65,11 @@
   .main{flex:1;padding:32px 36px;max-width:1100px}
   .panel{display:none}
   .panel.active{display:block}
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .subtabs button{padding:8px 16px;border-radius:10px;border:none;background:#fff;color:var(--violet-d);font:500 13px 'Jost',sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
+  .subtabs button.on{background:var(--violet);color:#fff;box-shadow:none}
+  #panel-notedfrais .ndf-col{border-left:5px solid var(--ndf-c,#2c2c2c);background:var(--ndf-bg,#fff);border-radius:0 16px 16px 0}
+  .ndf-tag{display:inline-block;font-size:12px;font-weight:500;color:#fff;background:var(--ndf-c,#2c2c2c);padding:3px 10px;border-radius:8px;margin:0 0 12px}
   .panel-title{font-family:'Cormorant Garamond',serif;font-size:32px;color:var(--violet-d);margin-bottom:2px}
   .art-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
   .art-pill{font-family:'Jost',sans-serif;font-size:13px;font-weight:600;padding:3px 12px;border-radius:20px;background:var(--violet-wash);color:var(--violet)}
@@ -213,7 +218,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.52</div>
+    <div class="build-tag">Build 7.53</div>
   </div>
 </div>
 
@@ -222,21 +227,16 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.52</div>
+    <div class="brand-sub">Espace Admin · Build 7.53</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
-    <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
-    <button class="nav-item nc-p" data-panel="categories" onclick="window.showPanel('categories')"><span class="ic">🗂️</span> Catégories</button>
+    <button class="nav-item active nc-p" data-panel="articles" data-group="articles categories depots" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Catalogue</button>
     <button class="nav-item nc-p" data-panel="commandes" onclick="window.showPanel('commandes')"><span class="ic">📦</span> Commandes en ligne <span id="commandes-nav-badge" class="hidden"></span></button>
-    <button class="nav-item nc-p" data-panel="depots" onclick="window.showPanel('depots')"><span class="ic">🧸</span> Dépôts</button>
-    <button class="nav-item nc-p" data-panel="etiquettes" onclick="window.showPanel('etiquettes')"><span class="ic">🔖</span> Étiquettes</button>
-    <button class="nav-item nc-p" data-panel="listing" onclick="window.showPanel('listing')"><span class="ic">📄</span> Listing papier</button>
-    <button class="nav-item nc-p" data-panel="inventaire" onclick="window.showPanel('inventaire')"><span class="ic">📋</span> Inventaire</button>
-    <div class="nav-section ns-a">💼 Administration</div>
-    <button class="nav-item nc-a" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
+    <button class="nav-item nc-p" data-panel="inventaire" data-group="inventaire etiquettes listing" onclick="window.showPanel('inventaire')"><span class="ic">🔖</span> Stock et étiquettes</button>
+    <div class="nav-section ns-a">💼 Comptabilité</div>
+    <button class="nav-item nc-a" data-panel="facturation" data-group="facturation tickets" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation</button>
     <button class="nav-item nc-a" data-panel="notedfrais" onclick="window.showPanel('notedfrais')"><span class="ic">🧾</span> Note de frais</button>
     <button class="nav-item nc-a" data-panel="banque" onclick="window.showPanel('banque')"><span class="ic">🏦</span> Opérations bancaires</button>
-    <button class="nav-item nc-a" data-panel="tickets" onclick="window.showPanel('tickets')"><span class="ic">🎟️</span> Tickets Lylou-Vely</button>
     <!-- Etsy masqué (Build 7.17) : <button class="nav-item" data-panel="etsy" onclick="window.showPanel('etsy')"><span class="ic">📄</span> Etsy → PDF</button> -->
     <div class="nav-section ns-w">🌐 Web &amp; visibilité</div>
     <button class="nav-item nc-w" data-panel="avis" onclick="window.showPanel('avis')"><span class="ic">⭐</span> Avis Google</button>
@@ -244,7 +244,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.52</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.53</div>
     </div>
   </div>
 
@@ -749,8 +749,8 @@
         <h3>Type de document</h3>
         <div class="form-group" style="margin-bottom:0">
           <select id="ndf-type" class="form-input" onchange="window.ndfSwitchType()">
-            <option value="depense">🧾 Dépense (justificatif)</option>
-            <option value="don">🐾 Don à l'ASBL</option>
+            <option value="depense">🟣 Dépense (justificatif)</option>
+            <option value="don">🟢 Don à l'ASBL</option>
           </select>
         </div>
       </div>
@@ -764,7 +764,7 @@
         <div id="ndf-file-preview" style="display:none;margin-top:10px"></div>
       </div>
 
-      <div class="card" id="ndf-card-fournisseur">
+      <div class="card ndf-col" id="ndf-card-fournisseur">
         <h3 id="ndf-h-fournisseur">Fournisseur</h3>
         <div class="form-row">
           <div class="form-group">
@@ -791,7 +791,7 @@
         </div>
       </div>
 
-      <div class="card" id="ndf-card-depense">
+      <div class="card ndf-col" id="ndf-card-depense">
         <h3 id="ndf-h-depense">Dépense</h3>
         <div class="form-row">
           <div class="form-group">
@@ -869,13 +869,13 @@
             <option value="zen">Lylou-Vely by Zen Connect SRL</option>
             <option value="phil">Phil-Mobile by Zen Connect SRL</option>
             <option value="philfixit">Phil-Fixit by Zen Connect SRL</option>
+            <option value="philzen">Phil-Zen by Zen Connect SRL</option>
+            <option value="philmusic">Phil-Music by Zen Connect SRL</option>
           </select>
         </div>
         <div class="form-group" id="ndf-compte-row">
           <label id="ndf-lbl-compte">Compte débité *</label>
           <select id="ndf-compte" class="form-input">
-            <option value="">— Choisir le compte —</option>
-            <option value="cbc">CBC</option>
             <option value="ing">ING</option>
             <option value="aucun">Aucun (espèces)</option>
           </select>
@@ -884,20 +884,19 @@
           <label>Type de justificatif</label>
           <select id="ndf-typej" class="form-input">
             <option value="sans">Sans facture — « Document établi en l'absence de facture officielle »</option>
-            <option value="avec">Avec facture en annexe — « Justificatif complémentaire de paiement »</option>
+            <option value="ticket">Ticket de caisse (ou reçu) en annexe — « Justificatif complémentaire de paiement »</option>
+            <option value="facture">Facture en annexe — « Justificatif complémentaire de paiement »</option>
           </select>
         </div>
         <div class="form-group" id="ndf-don-banque-row" style="display:none">
           <label>Compte débité pour le don *</label>
           <select id="ndf-don-banque" class="form-input">
-            <option value="">— Choisir la banque —</option>
-            <option value="cbc">CBC</option>
             <option value="ing">ING</option>
           </select>
         </div>
       </div>
 
-      <div class="card" id="ndf-card-depot" style="display:none">
+      <div class="card ndf-col" id="ndf-card-depot" style="display:none">
         <h3>Dépôt d'espèces en banque — ING</h3>
         <div class="form-group">
           <label>1 · Versement(s) banque (PDF générés par la caisse — un ou plusieurs) *</label>
@@ -931,14 +930,15 @@
         <div id="dep-check" style="font-size:13px"></div>
       </div>
 
-      <div class="card" id="ndf-card-transfert" style="display:none">
+      <div class="card ndf-col" id="ndf-card-transfert" style="display:none">
         <h3>Transfert de comptes — Zen-Connect SRL</h3>
+        <span class="ndf-tag" id="ndf-t-tag"></span>
         <div class="form-group">
           <label>Type de transfert *</label>
           <select id="ndf-t-kind" class="form-input" onchange="window.ndfTransfertSens()">
-            <option value="interne">🔁 Entre comptes de la société (CBC ↔ ING)</option>
-            <option value="apport">⬇️ Apport en compte courant d'associé (compte privé → compte pro)</option>
-            <option value="remboursement">⬆️ Remboursement du compte courant d'associé (compte pro → compte privé)</option>
+            <option value="interne">⚫ Entre comptes de la société (CBC ↔ ING)</option>
+            <option value="apport">🟢 Apport en compte courant d'associé (compte privé → compte pro)</option>
+            <option value="remboursement">🔴 Remboursement du compte courant d'associé (compte pro → compte privé)</option>
           </select>
         </div>
         <div class="form-group" id="ndf-t-row-sens">
@@ -956,6 +956,7 @@
           </select>
         </div>
         <div id="ndf-t-info" style="font-size:12.5px;color:var(--muted);margin-bottom:14px"></div>
+        <div class="form-group" id="ndf-t-row-apports-list" style="display:none"><div style="font-size:12.5px"></div></div>
         <div class="form-group" id="ndf-t-row-apport" style="display:none">
           <label>Apport remboursé *</label>
           <select id="ndf-t-apport" class="form-input" onchange="window.ndfApportChange()"></select>
@@ -977,7 +978,7 @@
           <input type="text" id="ndf-t-comm" class="form-input" placeholder="Alimentation du compte ING (par défaut)">
         </div>
         <div class="form-group">
-          <label>Motif / justification (facultatif — affiché sur le PDF)</label>
+          <label id="ndf-t-lbl-motif">Motif / justification (facultatif — affiché sur le PDF)</label>
           <input type="text" id="ndf-t-motif" class="form-input" placeholder="ex: Apport pour l'achat de la camionnette" oninput="window.ndfMotifEdited()">
         </div>
       </div>
@@ -1173,21 +1174,23 @@ window.ndfPersistFournisseurs = async function(items){
 /* ---- Remboursements d'apports d'associés (note de frais > transfert) : doc lylou_vely/apports ---- */
 const apportsDocRef = doc(db, "lylou_vely", "apports");
 let apportsUnsub = null;
-window._ndfApports = []; window._ndfApportsErr = '';
+window._ndfApports = []; window._ndfApportList = []; window._ndfApportsErr = '';
 function startApports(){
   if(apportsUnsub) return;
   apportsUnsub = onSnapshot(apportsDocRef, snap=>{
-    window._ndfApports = snap.exists() ? (snap.data().remboursements || []) : []; window._ndfApportsErr = '';
+    window._ndfApports = snap.exists() ? (snap.data().remboursements || []) : []; window._ndfApportList = snap.exists() ? (snap.data().apports || []) : []; window._ndfApportsErr = '';
     if(window.ndfApportChange) window.ndfApportChange();
   }, err=>{ console.warn('Apports :', err.message); window._ndfApportsErr = err.message; if(window.ndfApportChange) window.ndfApportChange(); });
 }
 function stopApports(){
   if(apportsUnsub){ apportsUnsub(); apportsUnsub = null; }
-  window._ndfApports = [];
+  window._ndfApports = []; window._ndfApportList = [];
 }
-window.ndfPersistApports = async function(remboursements){
-  await setDoc(apportsDocRef, { remboursements, updatedAt: new Date().toISOString() });
-  window._ndfApports = remboursements;
+/* Enregistre l'historique : remboursements (1er argument) et/ou apports ajoutés (2e argument) ; null = inchangé */
+window.ndfPersistApports = async function(remboursements, apports){
+  const r = remboursements || window._ndfApports, l = apports || window._ndfApportList;
+  await setDoc(apportsDocRef, { remboursements: r, apports: l, updatedAt: new Date().toISOString() });
+  window._ndfApports = r; window._ndfApportList = l;
 };
 
 /* ---- Facturation client : clients mémorisés, ventes de la caisse, numérotation atomique ---- */
@@ -1282,7 +1285,8 @@ window.showPanel = function(name){
   const pid = (name==='banque') ? 'notedfrais' : name; // « Opérations bancaires » = même formulaire que Note de frais, types filtrés
   if(pid==='notedfrais' && window.ndfSetMode) window.ndfSetMode(name==='banque' ? 'banque' : 'frais');
   document.getElementById('panel-'+pid).classList.add('active');
-  const navBtn = document.querySelector('.nav-item[data-panel="'+name+'"]');
+  const navBtn = document.querySelector('.nav-item[data-panel="'+name+'"]') || [...document.querySelectorAll('.nav-item[data-group]')].find(b => b.dataset.group.split(' ').includes(name));
+  document.querySelectorAll('.subtabs button').forEach(b => b.classList.toggle('on', b.dataset.p === name));
   navBtn.classList.add('active');
   if(navBtn._head && navBtn._head.classList.contains('folded')) navFold(navBtn._head, false, true); // la section de la page en cours reste dépliée
   if(name==='depots') renderDepotsList();
@@ -1290,6 +1294,22 @@ window.showPanel = function(name){
   if((name==='etiquettes' || name==='listing') && window.lblRender) window.lblRender();
   if(name==='inventaire' && window.invRender){ window.invRender(); const sc=document.getElementById('inv-scan'); if(sc) setTimeout(()=>sc.focus(),50); }
 };
+
+/* ---- Onglets en haut des panneaux regroupés (Catalogue, Stock et étiquettes, Facturation) ---- */
+const SUBTAB_GROUPS = [
+  [['articles','Articles'],['categories','Catégories'],['depots','Dépôts']],
+  [['inventaire','Inventaire'],['etiquettes','Étiquettes'],['listing','Listing papier']],
+  [['facturation','Facture client'],['tickets','Tickets Lylou-Vely']]
+];
+function initSubtabs(){
+  SUBTAB_GROUPS.forEach(g => g.forEach(([id]) => {
+    const p = document.getElementById('panel-'+id); if(!p) return;
+    const bar = document.createElement('div'); bar.className = 'subtabs'; bar.setAttribute('role','tablist');
+    bar.innerHTML = g.map(([pid,l]) => `<button type="button" role="tab" data-p="${pid}" class="${pid===id?'on':''}" onclick="window.showPanel('${pid}')">${l}</button>`).join('');
+    p.insertBefore(bar, p.firstChild);
+  }));
+}
+initSubtabs();
 
 /* ---- Menu mobile (☰) ---- */
 window.toggleMobileMenu = function(){
@@ -1863,7 +1883,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.52 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.53 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1978,7 +1998,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.52 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.53 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -3609,12 +3629,12 @@ window.ndfLoadFile = async function(event) {
     try{
       if(['jpg','jpeg','png','gif','webp','bmp'].includes(ext)){
         const idx = ndfFiles.push({ type:'image', dataUrl: await ndfReadAs(file, 'url'), name: file.name }) - 1;
-        document.getElementById('ndf-typej').value = 'avec';
+        document.getElementById('ndf-typej').value = 'ticket'; // photo : ticket de caisse (modifiable)
         ndfRenderFiles();
         await window.ndfReadOcr(idx, false);
       } else if(ext === 'pdf'){
         const idx = ndfFiles.push({ type:'pdf', name: file.name, buffer: await ndfReadAs(file, 'buffer') }) - 1;
-        document.getElementById('ndf-typej').value = 'avec';
+        document.getElementById('ndf-typej').value = 'facture'; // PDF : facture (modifiable)
         ndfRenderFiles();
         await window.ndfReadPdf(idx, false);
       } else if(ext === 'csv'){
@@ -3634,7 +3654,9 @@ const NDF_ENT = {
   liliana:   { nom:'Liliana Rodrigues',    societe:'Zen-Connect SRL', email:'infos@zen-connect.be', pays:'Belgique', logo:['images/zen-connect.png'], c1:[24,98,168], c2:[76,168,84] },
   zen:       { nom:'Lylou-Vely by Zen Connect SRL',  email:'infos@lylou-vely.be',  pays:'Belgique', logo:['images/lylou-vely logo.png','images/lylou-vely-logo.png','images/lylou-vely.png','images/logo.png'], c1:[107,63,160], c2:[170,140,210] },
   phil:      { nom:'Phil-Mobile by Zen Connect SRL', email:'infos@phil-mobile.be', pays:'Belgique', logo:['images/phil-mobile.png'],     c1:[16,72,168],  c2:[245,130,20] },
-  philfixit: { nom:'Phil-Fixit by Zen Connect SRL',  email:'infos@phil-fixit.be',  pays:'Belgique', logo:['images/phil-fixit.png'],      c1:[28,28,32],   c2:[240,130,20] }
+  philfixit: { nom:'Phil-Fixit by Zen Connect SRL',  email:'infos@phil-fixit.be',  pays:'Belgique', logo:['images/phil-fixit.png'],      c1:[28,28,32],   c2:[240,130,20] },
+  philzen:   { nom:'Phil-Zen by Zen Connect SRL',    email:'infos@phil-zen.be',    pays:'Belgique', logo:['images/phil-zen.png'],        c1:[40,120,64],  c2:[110,170,50] },
+  philmusic: { nom:'Phil-Music by Zen Connect SRL',  email:'infos@phil-music.be',  pays:'Belgique', logo:['images/phil-music.png'],      c1:[22,17,14],   c2:[205,165,90] }
 };
 const NDF_BANQUES = {
   cbc:{ nom:'CBC', iban:'BE08 7320 8642 3213', bic:'CREGBEBB' },
@@ -3744,16 +3766,32 @@ function ndfCommDefaut(){
 window.ndfTransfertSens = function(){
   const kind = ndfTKind();
   document.getElementById('ndf-t-row-sens').style.display = kind === 'interne' ? '' : 'none';
-  document.getElementById('ndf-t-row-pro').style.display  = kind === 'interne' ? 'none' : '';
-  document.getElementById('ndf-t-lbl-pro').textContent = kind === 'apport' ? 'Compte pro crédité *' : 'Compte pro débité *';
+  document.getElementById('ndf-t-row-pro').style.display  = 'none'; // compte pro : toujours ING (sauf transfert entre comptes)
+  document.getElementById('ndf-t-pro').value = 'ing';
   document.getElementById('ndf-t-info').textContent = kind === 'interne' ? '' :
-    (kind === 'apport' ? 'Compte privé débité : ' : 'Compte privé crédité : ') + 'ING ' + NDF_PRIVE.iban + ' — ' + NDF_PRIVE.titulaire;
+    (kind === 'apport' ? 'Compte privé débité : ING ' + NDF_PRIVE.iban + ' — ' + NDF_PRIVE.titulaire + ' · Compte pro crédité : ING ' + NDF_BANQUES.ing.iban
+                       : 'Compte pro débité : ING ' + NDF_BANQUES.ing.iban + ' · Compte privé crédité : ING ' + NDF_PRIVE.iban + ' — ' + NDF_PRIVE.titulaire);
+  const lm = document.getElementById('ndf-t-lbl-motif'), mo = document.getElementById('ndf-t-motif');
+  if(window._ndfLastKind !== kind){ if(window._ndfLastKind !== undefined){ mo.value = ''; ndfMotifManual = false; } window._ndfLastKind = kind; } // le motif ne suit pas d'un type de transfert à l'autre
+  lm.textContent = kind === 'apport' ? 'Nom de l\'apport (affiché sur le PDF et repris dans la liste des apports)' : 'Motif / justification (facultatif — affiché sur le PDF)';
+  mo.placeholder = kind === 'apport' ? 'ex: Achat d\'un four' : 'ex: Apport pour l\'achat de la camionnette';
+  ndfApplyColor();
   document.getElementById('ndf-t-comm').placeholder = ndfCommDefaut() + ' (par défaut)';
   if(window.ndfApportChange) window.ndfApportChange();
 };
 
 /* ---- Deux entrées de menu, un seul formulaire : « Note de frais » (dépense, don) et « Opérations bancaires » (transfert, dépôt, remboursement reçu) ---- */
-const NDF_TYPE_LABELS = { depense:'🧾 Dépense (justificatif)', don:'🐾 Don à l\'ASBL', transfert:'🔁 Transfert de comptes', depot:'🏧 Dépôt d\'espèces en banque (ING)', remboursement_fourn:'↩️ Remboursement reçu (fournisseur)' };
+const NDF_TYPE_LABELS = { depense:'🟣 Dépense (justificatif)', don:'🟢 Don à l\'ASBL', transfert:'⚫ Transfert de comptes', depot:'🔵 Dépôt d\'espèces en banque (ING)', remboursement_fourn:'🟠 Remboursement reçu (fournisseur)' };
+const NDF_COLORS = { depense:['#534AB7','#EEEDFE'], don:['#3B6D11','#EAF3DE'], transfert_interne:['#2C2C2C','#EFEFEF'], transfert_apport:['#3B6D11','#EAF3DE'], transfert_remboursement:['#A32D2D','#FCEBEB'], depot:['#185FA5','#E6F1FB'], remboursement_fourn:['#BA7517','#FAEEDA'] };
+const NDF_TAGS = { interne:'Transfert entre comptes', apport:'Apport — compte privé vers compte pro', remboursement:'Remboursement — compte pro vers compte privé' };
+/* Couleur du type choisi : liseré + fond léger sur les cartes du formulaire, pastille sur le transfert */
+function ndfApplyColor(){
+  const type = document.getElementById('ndf-type').value, kind = type === 'transfert' ? ndfTKind() : '';
+  const c = NDF_COLORS[type === 'transfert' ? 'transfert_' + kind : type] || NDF_COLORS.depense;
+  const p = document.getElementById('panel-notedfrais');
+  p.style.setProperty('--ndf-c', c[0]); p.style.setProperty('--ndf-bg', c[1]);
+  const tag = document.getElementById('ndf-t-tag'); if(tag) tag.textContent = NDF_TAGS[kind] || '';
+}
 const NDF_MODES = {
   frais:  { types:['depense','don'], title:'Note de frais',
             sub:'Justificatifs PDF pour ING Invoice Manager : dépense sans facture (Amazon, AXA, abonnements…) ou don à l\'ASBL' },
@@ -3773,7 +3811,7 @@ window.ndfSetMode = function(mode){
 };
 
 /* ---- Remboursement d'un apport d'associé : solde restant dû, motif automatique, historique (doc lylou_vely/apports) ---- */
-const NDF_APPORTS = [
+const NDF_APPORTS_BASE = [
   { id:'kangoo', init:10500, date:'06/08/2026', conv:'06/08/2026', phrase:'de l\'apport pour la camionnette Kangoo', label:'Camionnette Kangoo — 10 500 € (06/08/2026)' },
   { id:'avril',  init:1500,  date:'11 et 13/04/2026', conv:'08/08/2026', phrase:'de l\'avance d\'associés d\'avril', label:'Avance d\'avril — 1 500 € (11 et 13/04/2026)' }
 ];
@@ -3781,19 +3819,36 @@ let ndfMotifManual = false;
 window.ndfMotifEdited = function(){ ndfMotifManual = !!document.getElementById('ndf-t-motif').value.trim(); };
 function ndfEuroTxt(v){ v = Math.round(v*100)/100; const p = Math.abs(v).toFixed(2).split('.'); return (v<0?'-':'') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ') + (p[1]==='00' ? '' : ','+p[1]) + ' €'; }
 const ndfApportSel = () => { const e = document.getElementById('ndf-t-apport'); return e ? e.value : 'autre'; };
-const ndfApportById = id => NDF_APPORTS.find(a => a.id === id);
+/* Apports : les 2 d'origine (conventions) + ceux générés depuis « Apport en compte courant d'associé » */
+function ndfApportsAll(){
+  return NDF_APPORTS_BASE.concat((window._ndfApportList||[]).map(a => ({ id:a.id, init:+a.montant||0, date:ndfDateFr(a.date), conv:'', nom:a.nom,
+    phrase:'de l\'apport « ' + a.nom + ' »', label: a.nom + ' — ' + ndfEuroTxt(+a.montant||0) + ' (' + ndfDateFr(a.date) + ')', dyn:true })));
+}
+const ndfApportById = id => ndfApportsAll().find(a => a.id === id);
 const ndfApportPaid = id => (window._ndfApports||[]).filter(r => r.apport === id).reduce((t, r) => t + (+r.montant||0), 0);
 const ndfApportActive = () => document.getElementById('ndf-type').value === 'transfert' && ndfTKind() === 'remboursement';
 function ndfDateFr(iso){ const p = String(iso||'').split('-'); return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
 window.ndfApportChange = function(){
   const row = document.getElementById('ndf-t-row-apport'); if(!row) return;
+  const isT = document.getElementById('ndf-type').value === 'transfert';
+  /* Kind « apport » : liste des apports enregistrés (suppression possible) */
+  const rowL = document.getElementById('ndf-t-row-apports-list');
+  const onA = isT && ndfTKind() === 'apport';
+  rowL.style.display = onA ? '' : 'none';
+  if(onA){
+    const l = window._ndfApportList || [];
+    rowL.querySelector('div').innerHTML = l.length
+      ? '<div style="color:var(--muted);margin-bottom:4px">Apports déjà enregistrés (proposés ensuite dans « Remboursement ») :</div>' + l.map(a =>
+          `<div style="display:flex;gap:10px;align-items:center;padding:3px 0"><span>${ndfEsc(a.nom)} · ${ndfEuroTxt(+a.montant||0)} · ${ndfDateFr(a.date)}</span><button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" onclick="window.ndfApportListDelete('${ndfEsc(a.id)}')">🗑️ Supprimer</button></div>`).join('')
+      : '<div style="color:var(--muted)">Aucun nouvel apport enregistré : le prochain PDF d\'apport sera ajouté à la liste.</div>';
+  }
   const on = ndfApportActive();
   row.style.display = on ? '' : 'none';
   if(!on) return;
-  const sel = document.getElementById('ndf-t-apport');
-  if(!sel.options.length){
-    sel.innerHTML = NDF_APPORTS.map(a => `<option value="${a.id}">${a.label}</option>`).join('') + '<option value="autre">Autre remboursement (sans suivi du solde)</option>';
-  }
+  const all = ndfApportsAll(), sel = document.getElementById('ndf-t-apport'), prev = sel.value;
+  sel.innerHTML = all.map(a => { const rest = Math.round((a.init - ndfApportPaid(a.id))*100)/100;
+    return `<option value="${ndfEsc(a.id)}">${ndfEsc(a.label)} · ${rest <= 0.004 ? 'soldé' : 'reste dû ' + ndfEuroTxt(rest)}</option>`; }).join('') + '<option value="autre">Autre remboursement (sans suivi du solde)</option>';
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : all[0].id;
   const id = sel.value, ap = ndfApportById(id), box = document.getElementById('ndf-t-solde'), histo = document.getElementById('ndf-t-histo');
   const motif = document.getElementById('ndf-t-motif'), m = parseFloat(document.getElementById('ndf-t-montant').value) || 0;
   const err = window._ndfApportsErr ? `<div style="color:#a15c00">⚠️ Historique indisponible (${ndfEsc(window._ndfApportsErr)}) : le solde ne tient pas compte des remboursements déjà faits.</div>` : '';
@@ -3803,10 +3858,10 @@ window.ndfApportChange = function(){
     return;
   }
   const paid = ndfApportPaid(id), apres = Math.round((ap.init - paid - m)*100)/100;
-  const totalRest = Math.round((NDF_APPORTS.reduce((t,a) => t + a.init - ndfApportPaid(a.id), 0) - m)*100)/100;
+  const totalRest = Math.round((all.reduce((t,a) => t + a.init - ndfApportPaid(a.id), 0) - m)*100)/100;
   box.innerHTML = err +
     `<div>Apport initial : <b>${ndfEuroTxt(ap.init)}</b> · Déjà remboursé : <b>${ndfEuroTxt(paid)}</b></div>` +
-    `<div>Reste dû après ce transfert : <b>${ndfEuroTxt(apres)}</b> · Total restant (2 apports) : <b>${ndfEuroTxt(totalRest)}</b></div>` +
+    `<div>Reste dû après ce transfert : <b>${ndfEuroTxt(apres)}</b> · Total restant (${all.length} apports) : <b>${ndfEuroTxt(totalRest)}</b></div>` +
     (apres < 0 ? '<div style="color:#b3261e">⚠️ Le montant dépasse le reste dû de cet apport.</div>' : '');
   const list = (window._ndfApports||[]).filter(r => r.apport === id).sort((a,b) => a.date < b.date ? -1 : 1);
   histo.innerHTML = list.length
@@ -3816,6 +3871,20 @@ window.ndfApportChange = function(){
   if(!ndfMotifManual) motif.value = m > 0
     ? `Remboursement ${apres <= 0.004 ? 'final' : 'partiel'} ${ap.phrase} (apport initial : ${ndfEuroTxt(ap.init)} le ${ap.date}, ${apres <= 0.004 ? 'apport soldé' : 'reste dû : ' + ndfEuroTxt(apres)})` : '';
 };
+/* Supprime un apport ajouté (pas les 2 d'origine) — refusé s'il a déjà des remboursements */
+window.ndfApportListDelete = async function(aid){
+  if((window._ndfApports||[]).some(r => r.apport === aid)){ alert('Cet apport a déjà des remboursements enregistrés : supprime-les d\'abord.'); return; }
+  if(!confirm('Supprimer cet apport de la liste ?')) return;
+  try{ await window.ndfPersistApports(null, (window._ndfApportList||[]).filter(a => a.id !== aid)); window.ndfApportChange(); }
+  catch(e){ alert('Suppression impossible : ' + e.message); }
+};
+/* Enregistre un apport une fois son PDF généré (même date + montant + nom = même entrée, pas de doublon) */
+async function ndfApportAdd(dateVal, montant, motif){
+  const nom = (motif||'').trim() || ('Apport du ' + ndfDateFr(dateVal)), m = Math.round(montant*100)/100;
+  const entry = { id: 'ap|' + dateVal + '|' + m.toFixed(2) + '|' + ndfSlug(nom).toLowerCase().substring(0,30), nom, montant: m, date: dateVal, createdAt: new Date().toISOString() };
+  try{ await window.ndfPersistApports(null, (window._ndfApportList||[]).filter(a => a.id !== entry.id).concat(entry)); window.ndfApportChange(); }
+  catch(e){ alert('Le PDF est généré, mais l\'apport n\'a pas pu être enregistré : ' + e.message); }
+}
 window.ndfApportDelete = async function(rid){
   if(!confirm('Supprimer ce remboursement de l\'historique ? Le solde restant dû sera recalculé.')) return;
   try{ await window.ndfPersistApports((window._ndfApports||[]).filter(r => r.id !== rid)); window.ndfApportChange(); }
@@ -3844,6 +3913,7 @@ window.ndfSwitchType = function(){
   if(ndfIsDon()) ndfDonPeriodDefault();
   if(t) window.ndfTransfertSens();
   if(dp) window.depRender();
+  ndfApplyColor();
   if(window.ndfApportChange) window.ndfApportChange();
 };
 
@@ -3887,7 +3957,7 @@ function ndfApplyDonUI(){
   const tva = document.getElementById('ndf-tva');
   const show = (id, on) => { document.getElementById(id).style.display = on ? '' : 'none'; };
   show('ndf-don-banque-row', isDon);
-  if(!isDon) document.getElementById('ndf-don-banque').value = '';
+  if(!isDon) document.getElementById('ndf-don-banque').value = 'ing';
   ['ndf-acheteur-row','ndf-compte-row','ndf-frais-row','ndf-typej-row','ndf-cat-row','ndf-pay-row','ndf-desc-row','ndf-ref-row'].forEach(id => show(id, !isDon));
   show('ndf-don-periode-row', isDon);
   if(isDon){ document.getElementById('ndf-frais').value = ''; document.getElementById('ndf-categorie').value = ''; }
@@ -3947,8 +4017,8 @@ window.ndfReset = function(){
   ['ndf-fournisseur','ndf-tva','ndf-adresse','ndf-montant','ndf-frais','ndf-description','ndf-reference','ndf-t-montant','ndf-t-comm','ndf-t-motif'].forEach(id => set(id, ''));
   const today = new Date().toISOString().split('T')[0];
   set('ndf-date', today); set('ndf-t-date', today);
-  set('ndf-categorie', ''); set('ndf-acheteur', 'zenconnect'); set('ndf-compte', ''); set('ndf-typej', 'sans'); set('ndf-don-banque', '');
-  set('ndf-t-kind', 'interne'); set('ndf-t-sens', 'cbc-ing'); set('ndf-t-pro', 'cbc'); set('ndf-t-apport', 'kangoo'); ndfMotifManual = false;
+  set('ndf-categorie', ''); set('ndf-acheteur', 'zenconnect'); set('ndf-compte', 'ing'); set('ndf-typej', 'sans'); set('ndf-don-banque', 'ing');
+  set('ndf-t-kind', 'interne'); set('ndf-t-sens', 'cbc-ing'); set('ndf-t-pro', 'ing'); set('ndf-t-apport', 'kangoo'); ndfMotifManual = false;
   document.getElementById('ndf-pay-bancontact').checked = true;
   document.getElementById('ndf-save-fourn').checked = true;
   document.getElementById('ndf-save-recurrent').checked = false;
@@ -4052,7 +4122,7 @@ window.ndfFournisseurPick = function(skipRecurrent){
       document.getElementById('ndf-acheteur').value = f.acheteur;
       window.ndfAcheteurChange();
     }
-    if(f.compte && document.getElementById('ndf-compte')) document.getElementById('ndf-compte').value = f.compte;
+    if(f.compte && document.getElementById('ndf-compte')) document.getElementById('ndf-compte').value = (f.compte === 'cbc' ? 'ing' : f.compte); // CBC supprimé : ING par défaut
     const radio = [...document.querySelectorAll('input[name="ndf-paiement"]')].find(r => r.value === f.paiement);
     if(radio){ radio.checked = true; window.ndfPayStyle(); }
     /* Paiement récurrent : reprend aussi catégorie, montant et description (sauf si une facture PDF vient d'être lue) */
@@ -4130,16 +4200,17 @@ window.generateNdfPDF = async function() {
   const ach = NDF_ENT[isDon ? 'zen' : acheteurSel];
   /* Don : le compte débité (ING ou CBC) est obligatoire pour le comptable */
   const banqueDon = isDon ? NDF_BANQUES[document.getElementById('ndf-don-banque').value] : null;
-  if(isDon && !banqueDon){ alert('Choisis le compte débité pour le don (CBC ou ING).'); return; }
+  if(isDon && !banqueDon){ alert('Choisis le compte débité pour le don (ING).'); return; }
   /* Dépense : compte débité obligatoire (CBC, ING ou aucun si espèces) */
   const compteSel = isDon ? '' : document.getElementById('ndf-compte').value;
-  if(!isDon && !compteSel){ alert(isRef ? 'Choisis le compte crédité (CBC, ING ou Aucun si espèces).' : 'Choisis le compte débité (CBC, ING ou Aucun si espèces).'); return; }
+  if(!isDon && !compteSel){ alert(isRef ? 'Choisis le compte crédité (ING ou Aucun si espèces).' : 'Choisis le compte débité (ING ou Aucun si espèces).'); return; }
   const compte = NDF_BANQUES[compteSel] || null;
   const frais = (isDon || isRef) ? 0 : Math.max(0, parseFloat(document.getElementById('ndf-frais').value) || 0);
   const totalDebite = Math.round((montant + frais) * 100) / 100;
   const compteTxt = compte ? `${compte.nom} · ${compte.iban}` : 'Aucun (espèces)';
   if(isDon) paiement = `Virement (${banqueDon.nom})`;
-  const avecFacture = !isDon && !isRef && document.getElementById('ndf-typej').value === 'avec';
+  const typeJ = (!isDon && !isRef) ? document.getElementById('ndf-typej').value : 'sans';
+  const avecFacture = typeJ === 'facture', avecTicket = typeJ === 'ticket';
   const logo = await ndfLoadLogo(ach.logo);
 
   const [yr,mo,dy] = dateVal.split('-');
@@ -4159,7 +4230,7 @@ window.generateNdfPDF = async function() {
   /* ── Header ── */
   ndfDrawHeader(doc, PW, ach, logo,
     isDon ? 'Justificatif de don' : (isRef ? 'Justificatif de remboursement' : 'Justificatif de dépense'),
-    isDon ? 'Don par virement — aucune facture émise (don à une ASBL)' : isRef ? 'Remboursement reçu du fournisseur — pas un revenu' : (avecFacture ? 'Justificatif complémentaire de paiement – Facture fournisseur en annexe' : 'Document établi en l\'absence de facture officielle'),
+    isDon ? 'Don par virement — aucune facture émise (don à une ASBL)' : isRef ? 'Remboursement reçu du fournisseur — pas un revenu' : (avecFacture ? 'Justificatif complémentaire de paiement – Facture fournisseur en annexe' : avecTicket ? 'Justificatif complémentaire de paiement – Ticket de caisse (ou reçu) en annexe' : 'Document établi en l\'absence de facture officielle'),
     dateFr);
 
   /* ── Fournisseur (ou bénéficiaire) / Acheteur (ou donateur) ── */
@@ -4229,6 +4300,8 @@ window.generateNdfPDF = async function() {
   } else {
     doc.text(avecFacture
       ? `Ce document est un justificatif complémentaire de paiement établi par ${ach.societe || ach.nom}. La facture du fournisseur est jointe en annexe.`
+      : avecTicket
+      ? `Ce document est un justificatif complémentaire de paiement établi par ${ach.societe || ach.nom}. Le ticket de caisse (ou reçu) est joint en annexe.`
       : `Ce document est un justificatif de dépense établi par ${ach.societe || ach.nom} en l'absence de facture officielle.`, 14, fn);
     doc.text('À joindre dans ING Invoice Manager comme pièce justificative pour la transaction bancaire correspondante.', 14, fn+5);
     if(extra) doc.text(extra, 14, fn+10);
@@ -4258,7 +4331,9 @@ async function ndfGenerateTransfert() {
     return;
   }
 
-  const ent = NDF_ENT.zenconnect;
+  /* Bandeau du PDF selon le type : transfert noir, apport vert, remboursement rouge */
+  const KC = { interne:{ c1:[44,44,44], c2:[135,135,135] }, apport:{ c1:[59,109,17], c2:[151,196,89] }, remboursement:{ c1:[163,45,45], c2:[240,149,149] } }[kind];
+  const ent = Object.assign({}, NDF_ENT.zenconnect, KC);
   const logo = await ndfLoadLogo(ent.logo);
   let from, to, titre, sousTitre, notes, tag, slug;
   if(kind === 'interne'){
@@ -4287,7 +4362,8 @@ async function ndfGenerateTransfert() {
                'Sans facture, sans TVA : ce n\'est ni une dépense ni un revenu.',
                'À joindre dans ING Invoice Manager pour justifier la ligne bancaire (débit).'];
       const apR = ndfApportById(ndfApportSel());
-      if(apR) notes.push(`Convention d'avance en compte courant d'associé du ${apR.conv}.`, 'Remboursement versé sur le compte commun des associés, imputé à parts égales sur leurs comptes courants.');
+      if(apR && apR.conv) notes.push(`Convention d'avance en compte courant d'associé du ${apR.conv}.`);
+      if(apR) notes.push('Remboursement versé sur le compte commun des associés, imputé à parts égales sur leurs comptes courants.');
       tag = `REMB-${pro.nom}`; slug = `remboursement-compte-courant_${pro.nom}`;
     }
   }
@@ -4340,6 +4416,7 @@ async function ndfGenerateTransfert() {
 
   doc.save(`justificatif_${slug}_${yr}-${mo}-${dy}.pdf`);
   if(kind === 'remboursement' && ndfApportById(ndfApportSel())) await ndfApportRecord(ndfApportSel(), dateVal, montant, comm);
+  if(kind === 'apport') await ndfApportAdd(dateVal, montant, motif);
 }
 
 /* ================= DÉPÔT D'ESPÈCES EN BANQUE (ING) ================= */
