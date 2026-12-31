@@ -213,7 +213,7 @@
     <input type="password" id="gate-pw" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="window.doLogin()">Connexion</button>
     <div class="err" id="gate-err"></div>
-    <div class="build-tag">Build 7.51</div>
+    <div class="build-tag">Build 7.52</div>
   </div>
 </div>
 
@@ -222,7 +222,7 @@
   <div class="m-top"><button type="button" id="m-burger" aria-label="Menu" aria-expanded="false" aria-controls="m-sidebar" onclick="window.toggleMobileMenu()">☰</button><span class="m-brand">Lylou-Vely</span><span class="m-sep">›</span><span class="m-title" id="m-title">Articles</span></div>
   <div class="sidebar" id="m-sidebar">
     <div class="brand">Lylou-Vely</div>
-    <div class="brand-sub">Espace Admin · Build 7.51</div>
+    <div class="brand-sub">Espace Admin · Build 7.52</div>
 
     <div class="nav-section ns-p">🛍️ Lylou-Vely</div>
     <button class="nav-item active nc-p" data-panel="articles" onclick="window.showPanel('articles')"><span class="ic">🏷️</span> Articles</button>
@@ -235,6 +235,7 @@
     <div class="nav-section ns-a">💼 Administration</div>
     <button class="nav-item nc-a" data-panel="facturation" onclick="window.showPanel('facturation')"><span class="ic">📑</span> Facturation client</button>
     <button class="nav-item nc-a" data-panel="notedfrais" onclick="window.showPanel('notedfrais')"><span class="ic">🧾</span> Note de frais</button>
+    <button class="nav-item nc-a" data-panel="banque" onclick="window.showPanel('banque')"><span class="ic">🏦</span> Opérations bancaires</button>
     <button class="nav-item nc-a" data-panel="tickets" onclick="window.showPanel('tickets')"><span class="ic">🎟️</span> Tickets Lylou-Vely</button>
     <!-- Etsy masqué (Build 7.17) : <button class="nav-item" data-panel="etsy" onclick="window.showPanel('etsy')"><span class="ic">📄</span> Etsy → PDF</button> -->
     <div class="nav-section ns-w">🌐 Web &amp; visibilité</div>
@@ -243,7 +244,7 @@
 
     <div class="sidebar-foot">
       <button class="logout-btn" onclick="window.doLogout()">↩ Déconnexion</button>
-      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.51</div>
+      <div style="text-align:center;margin-top:10px;font-size:11px;opacity:.85;letter-spacing:.5px">Build 7.52</div>
     </div>
   </div>
 
@@ -703,7 +704,7 @@
     <!-- PANEL ETSY PDF -->
     <div class="panel" id="panel-etsy">
       <div class="panel-title">Etsy → Justificatif PDF</div>
-      <div class="panel-sub">Convertit un relevé CSV Etsy en document PDF à joindre dans Billit</div>
+      <div class="panel-sub">Convertit un relevé CSV Etsy en document PDF à joindre dans ING Invoice Manager</div>
 
       <div class="card">
         <h3>Importer le relevé Etsy</h3>
@@ -733,7 +734,7 @@
             </table>
           </div>
           <div class="btn-row" style="margin-top:18px">
-            <button class="btn btn-primary" onclick="window.generateEtsyPDF()">📥 Générer le PDF pour Billit</button>
+            <button class="btn btn-primary" onclick="window.generateEtsyPDF()">📥 Générer le PDF pour ING Invoice Manager</button>
           </div>
         </div>
       </div>
@@ -741,18 +742,15 @@
 
     <!-- PANEL NOTE DE FRAIS ZEN CONNECT -->
     <div class="panel" id="panel-notedfrais">
-      <div class="panel-title">Note de frais</div>
-      <div class="panel-sub">Justificatifs PDF pour Billit : dépense sans facture (Amazon, AXA, abonnements…), remboursement reçu d'un fournisseur, transfert de comptes (CBC ↔ ING, compte courant d'associé) ou don à l'ASBL</div>
+      <div class="panel-title" id="ndf-title">Note de frais</div>
+      <div class="panel-sub" id="ndf-sub">Justificatifs PDF pour ING Invoice Manager : dépense sans facture (Amazon, AXA, abonnements…) ou don à l'ASBL</div>
 
       <div class="card">
         <h3>Type de document</h3>
         <div class="form-group" style="margin-bottom:0">
           <select id="ndf-type" class="form-input" onchange="window.ndfSwitchType()">
             <option value="depense">🧾 Dépense (justificatif)</option>
-            <option value="transfert">🔁 Transfert de comptes</option>
             <option value="don">🐾 Don à l'ASBL</option>
-            <option value="remboursement_fourn">↩️ Remboursement reçu (fournisseur)</option>
-            <option value="depot">🏧 Dépôt d'espèces en banque (ING)</option>
           </select>
         </div>
       </div>
@@ -927,7 +925,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Libellé (à copier dans Billit)</label>
+          <label>Libellé (à copier dans ING Invoice Manager)</label>
           <input type="text" id="dep-label" class="form-input" oninput="window.depLabelEdited()">
         </div>
         <div id="dep-check" style="font-size:13px"></div>
@@ -958,6 +956,12 @@
           </select>
         </div>
         <div id="ndf-t-info" style="font-size:12.5px;color:var(--muted);margin-bottom:14px"></div>
+        <div class="form-group" id="ndf-t-row-apport" style="display:none">
+          <label>Apport remboursé *</label>
+          <select id="ndf-t-apport" class="form-input" onchange="window.ndfApportChange()"></select>
+          <div id="ndf-t-solde" aria-live="polite" style="font-size:13px;line-height:1.6;margin-top:8px;padding:10px 12px;background:var(--violet-wash);border-radius:10px"></div>
+          <div id="ndf-t-histo" style="font-size:12.5px;margin-top:8px"></div>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label>Date du transfert *</label>
@@ -965,7 +969,7 @@
           </div>
           <div class="form-group">
             <label>Montant (€) *</label>
-            <input type="number" id="ndf-t-montant" class="form-input" placeholder="0.00" step="0.01" min="0">
+            <input type="number" id="ndf-t-montant" class="form-input" placeholder="0.00" step="0.01" min="0" oninput="window.ndfApportChange()">
           </div>
         </div>
         <div class="form-group">
@@ -974,7 +978,7 @@
         </div>
         <div class="form-group">
           <label>Motif / justification (facultatif — affiché sur le PDF)</label>
-          <input type="text" id="ndf-t-motif" class="form-input" placeholder="ex: Apport pour l'achat de la camionnette">
+          <input type="text" id="ndf-t-motif" class="form-input" placeholder="ex: Apport pour l'achat de la camionnette" oninput="window.ndfMotifEdited()">
         </div>
       </div>
 
@@ -989,7 +993,7 @@
     <!-- ===== Tickets Lylou-Vely (vente comptoir) ===== -->
     <div class="panel" id="panel-tickets">
       <div class="panel-title">Tickets Lylou-Vely</div>
-      <div class="panel-sub">Vente comptoir par carte : un PDF « Vente Comptoir - Lylou-Vely » (récapitulatif + tickets en annexe) à joindre dans Billit, sans client. Les paiements QR Code se mettent directement dans Billit, liés au paiement.</div>
+      <div class="panel-sub">Vente comptoir par carte : un PDF « Vente Comptoir - Lylou-Vely » (récapitulatif + tickets en annexe) à joindre dans ING Invoice Manager, sans client. Les paiements QR Code se mettent directement dans ING Invoice Manager, liés au paiement.</div>
 
       <div class="card">
         <h3>1 · Importer les tickets</h3>
@@ -1166,6 +1170,26 @@ window.ndfPersistFournisseurs = async function(items){
   await setDoc(fournisseursDocRef, { items, updatedAt: new Date().toISOString() });
 };
 
+/* ---- Remboursements d'apports d'associés (note de frais > transfert) : doc lylou_vely/apports ---- */
+const apportsDocRef = doc(db, "lylou_vely", "apports");
+let apportsUnsub = null;
+window._ndfApports = []; window._ndfApportsErr = '';
+function startApports(){
+  if(apportsUnsub) return;
+  apportsUnsub = onSnapshot(apportsDocRef, snap=>{
+    window._ndfApports = snap.exists() ? (snap.data().remboursements || []) : []; window._ndfApportsErr = '';
+    if(window.ndfApportChange) window.ndfApportChange();
+  }, err=>{ console.warn('Apports :', err.message); window._ndfApportsErr = err.message; if(window.ndfApportChange) window.ndfApportChange(); });
+}
+function stopApports(){
+  if(apportsUnsub){ apportsUnsub(); apportsUnsub = null; }
+  window._ndfApports = [];
+}
+window.ndfPersistApports = async function(remboursements){
+  await setDoc(apportsDocRef, { remboursements, updatedAt: new Date().toISOString() });
+  window._ndfApports = remboursements;
+};
+
 /* ---- Facturation client : clients mémorisés, ventes de la caisse, numérotation atomique ---- */
 const clientsDocRef = doc(db, "lylou_vely", "clients");
 const factCounterRef = doc(db, "lylou_vely", "facturation");
@@ -1240,11 +1264,13 @@ onAuthStateChanged(auth, user=>{
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.add('visible');
     startFournisseurs();
+    startApports();
     startFacturation();
   } else {
     document.getElementById('gate').classList.remove('hidden');
     document.getElementById('app').classList.remove('visible');
     stopFournisseurs();
+    stopApports();
     stopFacturation();
   }
 });
@@ -1253,7 +1279,9 @@ onAuthStateChanged(auth, user=>{
 window.showPanel = function(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('panel-'+name).classList.add('active');
+  const pid = (name==='banque') ? 'notedfrais' : name; // « Opérations bancaires » = même formulaire que Note de frais, types filtrés
+  if(pid==='notedfrais' && window.ndfSetMode) window.ndfSetMode(name==='banque' ? 'banque' : 'frais');
+  document.getElementById('panel-'+pid).classList.add('active');
   const navBtn = document.querySelector('.nav-item[data-panel="'+name+'"]');
   navBtn.classList.add('active');
   if(navBtn._head && navBtn._head.classList.contains('folded')) navFold(navBtn._head, false, true); // la section de la page en cours reste dépliée
@@ -1835,7 +1863,7 @@ window.deleteCategory = async function(name){
   catch(e){ alert('Erreur : '+e.message); }
 };
 
-/* ================= DÉPÔTS (stock par lieu) — Build 7.51 ================= */
+/* ================= DÉPÔTS (stock par lieu) — Build 7.52 ================= */
 /* Un article « géré en dépôt » (it.depot) a un stock chez moi (stock) et un stock par dépôt (stockDep[idDépôt]) ; idem par déclinaison. */
 function depList(){ return (articlesCache.depots && articlesCache.depots.length) ? articlesCache.depots : []; }
 function depName(id){ if(!id) return 'Chez moi'; const d = depList().find(x => x.id === id); return d ? d.name : id; }
@@ -1950,7 +1978,7 @@ window.depTrGo = async function(){
   try{ await persistArticlesDoc(); window.depTrClose(); }catch(e){ msg.textContent = 'Erreur : ' + e.message; }
 };
 
-/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.51 ================= */
+/* ================= EAN, ÉTIQUETTES (Avery L7651) & INVENTAIRE — Build 7.52 ================= */
 /* Un article (ou une déclinaison) a deux codes : « ean » = code fournisseur / ISBN (inchangé) et « eanInt » = notre code interne (préfixe 20). */
 const eanDigits = s => String(s==null ? '' : s).replace(/[\s.\-]/g, '');
 /* Normalise un code lisible en EAN-13 / EAN-8 (UPC-A 12 chiffres → EAN-13 avec 0 devant) ; '' si le format n'est pas reconnu (ex. ISBN-10) */
@@ -3037,7 +3065,7 @@ document.getElementById('marche-photo').value = 'images/marches.png';
 </script>
 
 <script>
-/* ========== Etsy CSV → PDF Billit ========== */
+/* ========== Etsy CSV → PDF ING Invoice Manager ========== */
 let etsyData = [];
 
 function parseCSVLine(line) {
@@ -3233,7 +3261,7 @@ window.generateEtsyPDF = function() {
   /* ─── Footer note ─── */
   const fy = doc.lastAutoTable.finalY + 10;
   doc.setFontSize(7.5); doc.setTextColor(...MU); doc.setFont('helvetica','italic');
-  doc.text('Document généré depuis le relevé CSV Etsy — justificatif comptable à joindre dans Billit.', 14, fy);
+  doc.text('Document généré depuis le relevé CSV Etsy — justificatif comptable à joindre dans ING Invoice Manager.', 14, fy);
   doc.text('Frais facturés par Etsy Ireland UC à Lylou-Vely (ZEN CONNECT SRL) pour la période indiquée.', 14, fy+5);
   doc.text('(*) Les lignes "Payment" sont des règlements de factures Etsy et ne sont pas incluses dans le total des frais.', 14, fy+10);
 
@@ -3721,7 +3749,86 @@ window.ndfTransfertSens = function(){
   document.getElementById('ndf-t-info').textContent = kind === 'interne' ? '' :
     (kind === 'apport' ? 'Compte privé débité : ' : 'Compte privé crédité : ') + 'ING ' + NDF_PRIVE.iban + ' — ' + NDF_PRIVE.titulaire;
   document.getElementById('ndf-t-comm').placeholder = ndfCommDefaut() + ' (par défaut)';
+  if(window.ndfApportChange) window.ndfApportChange();
 };
+
+/* ---- Deux entrées de menu, un seul formulaire : « Note de frais » (dépense, don) et « Opérations bancaires » (transfert, dépôt, remboursement reçu) ---- */
+const NDF_TYPE_LABELS = { depense:'🧾 Dépense (justificatif)', don:'🐾 Don à l\'ASBL', transfert:'🔁 Transfert de comptes', depot:'🏧 Dépôt d\'espèces en banque (ING)', remboursement_fourn:'↩️ Remboursement reçu (fournisseur)' };
+const NDF_MODES = {
+  frais:  { types:['depense','don'], title:'Note de frais',
+            sub:'Justificatifs PDF pour ING Invoice Manager : dépense sans facture (Amazon, AXA, abonnements…) ou don à l\'ASBL' },
+  banque: { types:['transfert','depot','remboursement_fourn'], title:'Opérations bancaires',
+            sub:'Justificatifs PDF pour justifier une ligne du relevé bancaire, à joindre comme Document dans ING Invoice Manager : transfert de comptes (CBC ↔ ING, compte courant d\'associé, remboursement d\'apport), dépôt d\'espèces en banque ou remboursement reçu d\'un fournisseur' }
+};
+let ndfMode = '';
+window.ndfSetMode = function(mode){
+  if(mode === ndfMode || !NDF_MODES[mode]) return;
+  ndfMode = mode;
+  const m = NDF_MODES[mode], sel = document.getElementById('ndf-type'), cur = sel.value;
+  sel.innerHTML = m.types.map(t => `<option value="${t}">${NDF_TYPE_LABELS[t]}</option>`).join('');
+  sel.value = m.types.includes(cur) ? cur : m.types[0];
+  document.getElementById('ndf-title').textContent = m.title;
+  document.getElementById('ndf-sub').textContent = m.sub;
+  window.ndfSwitchType();
+};
+
+/* ---- Remboursement d'un apport d'associé : solde restant dû, motif automatique, historique (doc lylou_vely/apports) ---- */
+const NDF_APPORTS = [
+  { id:'kangoo', init:10500, date:'06/08/2026', conv:'06/08/2026', phrase:'de l\'apport pour la camionnette Kangoo', label:'Camionnette Kangoo — 10 500 € (06/08/2026)' },
+  { id:'avril',  init:1500,  date:'11 et 13/04/2026', conv:'08/08/2026', phrase:'de l\'avance d\'associés d\'avril', label:'Avance d\'avril — 1 500 € (11 et 13/04/2026)' }
+];
+let ndfMotifManual = false;
+window.ndfMotifEdited = function(){ ndfMotifManual = !!document.getElementById('ndf-t-motif').value.trim(); };
+function ndfEuroTxt(v){ v = Math.round(v*100)/100; const p = Math.abs(v).toFixed(2).split('.'); return (v<0?'-':'') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ') + (p[1]==='00' ? '' : ','+p[1]) + ' €'; }
+const ndfApportSel = () => { const e = document.getElementById('ndf-t-apport'); return e ? e.value : 'autre'; };
+const ndfApportById = id => NDF_APPORTS.find(a => a.id === id);
+const ndfApportPaid = id => (window._ndfApports||[]).filter(r => r.apport === id).reduce((t, r) => t + (+r.montant||0), 0);
+const ndfApportActive = () => document.getElementById('ndf-type').value === 'transfert' && ndfTKind() === 'remboursement';
+function ndfDateFr(iso){ const p = String(iso||'').split('-'); return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
+window.ndfApportChange = function(){
+  const row = document.getElementById('ndf-t-row-apport'); if(!row) return;
+  const on = ndfApportActive();
+  row.style.display = on ? '' : 'none';
+  if(!on) return;
+  const sel = document.getElementById('ndf-t-apport');
+  if(!sel.options.length){
+    sel.innerHTML = NDF_APPORTS.map(a => `<option value="${a.id}">${a.label}</option>`).join('') + '<option value="autre">Autre remboursement (sans suivi du solde)</option>';
+  }
+  const id = sel.value, ap = ndfApportById(id), box = document.getElementById('ndf-t-solde'), histo = document.getElementById('ndf-t-histo');
+  const motif = document.getElementById('ndf-t-motif'), m = parseFloat(document.getElementById('ndf-t-montant').value) || 0;
+  const err = window._ndfApportsErr ? `<div style="color:#a15c00">⚠️ Historique indisponible (${ndfEsc(window._ndfApportsErr)}) : le solde ne tient pas compte des remboursements déjà faits.</div>` : '';
+  if(!ap){
+    box.innerHTML = err + 'Aucun suivi de solde pour ce remboursement.'; histo.innerHTML = '';
+    if(!ndfMotifManual) motif.value = '';
+    return;
+  }
+  const paid = ndfApportPaid(id), apres = Math.round((ap.init - paid - m)*100)/100;
+  const totalRest = Math.round((NDF_APPORTS.reduce((t,a) => t + a.init - ndfApportPaid(a.id), 0) - m)*100)/100;
+  box.innerHTML = err +
+    `<div>Apport initial : <b>${ndfEuroTxt(ap.init)}</b> · Déjà remboursé : <b>${ndfEuroTxt(paid)}</b></div>` +
+    `<div>Reste dû après ce transfert : <b>${ndfEuroTxt(apres)}</b> · Total restant (2 apports) : <b>${ndfEuroTxt(totalRest)}</b></div>` +
+    (apres < 0 ? '<div style="color:#b3261e">⚠️ Le montant dépasse le reste dû de cet apport.</div>' : '');
+  const list = (window._ndfApports||[]).filter(r => r.apport === id).sort((a,b) => a.date < b.date ? -1 : 1);
+  histo.innerHTML = list.length
+    ? '<div style="color:var(--muted);margin-bottom:4px">Remboursements déjà enregistrés pour cet apport :</div>' + list.map(r =>
+        `<div style="display:flex;gap:10px;align-items:center;padding:3px 0"><span>${ndfDateFr(r.date)} · ${ndfEuroTxt(+r.montant||0)}</span><button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" onclick="window.ndfApportDelete('${ndfEsc(r.id)}')">🗑️ Supprimer</button></div>`).join('')
+    : '<div style="color:var(--muted)">Aucun remboursement enregistré pour cet apport : ce sera le premier.</div>';
+  if(!ndfMotifManual) motif.value = m > 0
+    ? `Remboursement ${apres <= 0.004 ? 'final' : 'partiel'} ${ap.phrase} (apport initial : ${ndfEuroTxt(ap.init)} le ${ap.date}, ${apres <= 0.004 ? 'apport soldé' : 'reste dû : ' + ndfEuroTxt(apres)})` : '';
+};
+window.ndfApportDelete = async function(rid){
+  if(!confirm('Supprimer ce remboursement de l\'historique ? Le solde restant dû sera recalculé.')) return;
+  try{ await window.ndfPersistApports((window._ndfApports||[]).filter(r => r.id !== rid)); window.ndfApportChange(); }
+  catch(e){ alert('Suppression impossible : ' + e.message); }
+};
+/* Enregistre le remboursement dans l'historique une fois le PDF généré (même apport + date + montant = même entrée, pas de doublon) */
+async function ndfApportRecord(apport, dateVal, montant, comm){
+  const entry = { id: apport + '|' + dateVal + '|' + montant.toFixed(2), apport, date: dateVal, montant: Math.round(montant*100)/100, comm, createdAt: new Date().toISOString() };
+  try{
+    await window.ndfPersistApports((window._ndfApports||[]).filter(r => r.id !== entry.id).concat(entry));
+    window.ndfApportChange();
+  }catch(e){ alert('Le PDF est généré, mais le remboursement n\'a pas pu être enregistré dans l\'historique : ' + e.message); }
+}
 
 /* Affichage selon le type de document (dépense, transfert de comptes ou don) */
 window.ndfSwitchType = function(){
@@ -3737,6 +3844,7 @@ window.ndfSwitchType = function(){
   if(ndfIsDon()) ndfDonPeriodDefault();
   if(t) window.ndfTransfertSens();
   if(dp) window.depRender();
+  if(window.ndfApportChange) window.ndfApportChange();
 };
 
 /* Catégorie choisie (sauf « Autre ») : la description devient facultative */
@@ -3840,7 +3948,7 @@ window.ndfReset = function(){
   const today = new Date().toISOString().split('T')[0];
   set('ndf-date', today); set('ndf-t-date', today);
   set('ndf-categorie', ''); set('ndf-acheteur', 'zenconnect'); set('ndf-compte', ''); set('ndf-typej', 'sans'); set('ndf-don-banque', '');
-  set('ndf-t-kind', 'interne'); set('ndf-t-sens', 'cbc-ing'); set('ndf-t-pro', 'cbc');
+  set('ndf-t-kind', 'interne'); set('ndf-t-sens', 'cbc-ing'); set('ndf-t-pro', 'cbc'); set('ndf-t-apport', 'kangoo'); ndfMotifManual = false;
   document.getElementById('ndf-pay-bancontact').checked = true;
   document.getElementById('ndf-save-fourn').checked = true;
   document.getElementById('ndf-save-recurrent').checked = false;
@@ -4111,18 +4219,18 @@ window.generateNdfPDF = async function() {
   if(isDon){
     doc.text(`Ce document est un justificatif de don établi par ${ach.nom} en faveur de ${fournisseur}.`, 14, fn);
     doc.text('Don effectué par virement — aucune facture n\'est émise pour un don à une ASBL.', 14, fn+5);
-    doc.text('À joindre dans Billit comme pièce justificative pour la transaction bancaire correspondante.', 14, fn+10);
+    doc.text('À joindre dans ING Invoice Manager comme pièce justificative pour la transaction bancaire correspondante.', 14, fn+10);
     if(extra) doc.text(extra, 14, fn+15);
   } else if(isRef){
     doc.text(`Ce document est un justificatif de remboursement reçu par ${ach.societe || ach.nom} de la part de ${fournisseur}.`, 14, fn);
     doc.text('Il vient en déduction de la dépense d\'origine : ce n\'est pas un revenu.', 14, fn+5);
-    doc.text('À joindre dans Billit pour justifier la ligne bancaire créditée.', 14, fn+10);
+    doc.text('À joindre dans ING Invoice Manager pour justifier la ligne bancaire créditée.', 14, fn+10);
     if(extra) doc.text(extra, 14, fn+15);
   } else {
     doc.text(avecFacture
       ? `Ce document est un justificatif complémentaire de paiement établi par ${ach.societe || ach.nom}. La facture du fournisseur est jointe en annexe.`
       : `Ce document est un justificatif de dépense établi par ${ach.societe || ach.nom} en l'absence de facture officielle.`, 14, fn);
-    doc.text('À joindre dans Billit comme pièce justificative pour la transaction bancaire correspondante.', 14, fn+5);
+    doc.text('À joindre dans ING Invoice Manager comme pièce justificative pour la transaction bancaire correspondante.', 14, fn+5);
     if(extra) doc.text(extra, 14, fn+10);
     if(frais > 0) doc.text('Frais bancaires présumés (paiement à l\'étranger) : le relevé bancaire officiel est joint en annexe.', 14, fn + (extra ? 15 : 10));
   }
@@ -4159,7 +4267,7 @@ async function ndfGenerateTransfert() {
     titre = 'Justificatif de transfert interne';
     sousTitre = 'Transfert entre deux comptes de ' + ent.nom + ' — pas une dépense';
     notes = [`Transfert interne entre deux comptes bancaires de ${ent.nom} : sans facture, sans TVA, sans opération commerciale.`,
-             'À joindre dans Billit pour justifier les deux lignes bancaires (débit et crédit).'];
+             'À joindre dans ING Invoice Manager pour justifier les deux lignes bancaires (débit et crédit).'];
     tag = `${from.nom}-${to.nom}`; slug = `transfert_${from.nom}-vers-${to.nom}`;
   } else {
     const pro = NDF_BANQUES[document.getElementById('ndf-t-pro').value];
@@ -4169,7 +4277,7 @@ async function ndfGenerateTransfert() {
       sousTitre = 'Avance des associés à ' + ent.nom + ' — compte courant';
       notes = [`Apport de fonds des associés (${NDF_PRIVE.titulaire}) sur le compte de ${ent.nom} : avance inscrite en compte courant d'associé.`,
                'Sans facture, sans TVA : ce n\'est ni un revenu ni une dépense.',
-               'À joindre dans Billit pour justifier la ligne bancaire (crédit).'];
+               'À joindre dans ING Invoice Manager pour justifier la ligne bancaire (crédit).'];
       tag = `APPORT-${pro.nom}`; slug = `apport-compte-courant_${pro.nom}`;
     } else {
       from = pro; to = NDF_PRIVE;
@@ -4177,7 +4285,9 @@ async function ndfGenerateTransfert() {
       sousTitre = 'Remboursement d\'une avance d\'associé — compte courant';
       notes = [`Remboursement par ${ent.nom} d'une avance des associés (${NDF_PRIVE.titulaire}) inscrite en compte courant d'associé.`,
                'Sans facture, sans TVA : ce n\'est ni une dépense ni un revenu.',
-               'À joindre dans Billit pour justifier la ligne bancaire (débit).'];
+               'À joindre dans ING Invoice Manager pour justifier la ligne bancaire (débit).'];
+      const apR = ndfApportById(ndfApportSel());
+      if(apR) notes.push(`Convention d'avance en compte courant d'associé du ${apR.conv}.`, 'Remboursement versé sur le compte commun des associés, imputé à parts égales sur leurs comptes courants.');
       tag = `REMB-${pro.nom}`; slug = `remboursement-compte-courant_${pro.nom}`;
     }
   }
@@ -4229,6 +4339,7 @@ async function ndfGenerateTransfert() {
   notes.forEach((n, i) => doc.text(n, 14, fn + i * 5));
 
   doc.save(`justificatif_${slug}_${yr}-${mo}-${dy}.pdf`);
+  if(kind === 'remboursement' && ndfApportById(ndfApportSel())) await ndfApportRecord(ndfApportSel(), dateVal, montant, comm);
 }
 
 /* ================= DÉPÔT D'ESPÈCES EN BANQUE (ING) ================= */
@@ -4409,7 +4520,7 @@ async function depGenerate(){
     let fn = doc.lastAutoTable.finalY + 12;
     doc.setFontSize(7.5); doc.setTextColor(...NDF_MU); doc.setFont('helvetica','italic');
     [`Dépôt en espèces des recettes de la caisse Lylou-Vely sur le compte ING de Zen-Connect SRL : transfert interne (caisse vers banque), sans facture et sans TVA.`,
-     'Les ventes correspondantes sont justifiées par les tickets de caisse. À joindre dans Billit pour justifier la ligne bancaire créditée.'
+     'Les ventes correspondantes sont justifiées par les tickets de caisse. À joindre dans ING Invoice Manager pour justifier la ligne bancaire créditée.'
     ].forEach((n, i) => doc.text(n, 14, fn + i * 5));
 
     /* Annexes : versement banque, justificatifs journaliers, ticket du Bancomat */
@@ -4795,7 +4906,7 @@ async function tktFill(row){
     if(!uniq.length && (sale.method === 'qr' || sale.method === 'especes')) uniq.push(sale.method);
     if(uniq.length && !uniq.includes('carte')){
       row.method = '';
-      row.warn = uniq.includes('qr') ? 'Paiement QR Code : à mettre directement dans Billit, lié au paiement (retire ce ticket)'
+      row.warn = uniq.includes('qr') ? 'Paiement QR Code : à mettre directement dans ING Invoice Manager, lié au paiement (retire ce ticket)'
         : 'Paiement en espèces : à traiter via le versement banque (retire ce ticket)';
     } else if(uniq.length > 1){
       row.warn = 'Paiement mixte : vérifie le montant (seule la part carte compte)';
@@ -4920,7 +5031,7 @@ window.tktGenerate = async function(){
   const bad = tkt.rows.findIndex(r => !r.ref || !r.date || tktCents(r.amount) <= 0);
   if(bad >= 0){ alert('Ticket ' + (bad + 1) + ' : n°, date et montant sont obligatoires.'); return; }
   const noType = tkt.rows.findIndex(r => !TKT_METHODS[r.method]);
-  if(noType >= 0){ alert('Ticket ' + (noType + 1) + ' (' + tkt.rows[noType].ref + ') n\'est pas un paiement par carte : retire-le de la liste.\nLes QR Code se mettent directement dans Billit, les espèces vont dans le versement banque.'); return; }
+  if(noType >= 0){ alert('Ticket ' + (noType + 1) + ' (' + tkt.rows[noType].ref + ') n\'est pas un paiement par carte : retire-le de la liste.\nLes QR Code se mettent directement dans ING Invoice Manager, les espèces vont dans le versement banque.'); return; }
   if(!fctEl('tkt-vdate').value){ alert('Indique la date du versement ING.'); return; }
   const btn = fctEl('tkt-btn-generate'); btn.disabled = true;
   const msg = fctEl('tkt-gen-msg'); msg.textContent = 'Génération en cours…';
